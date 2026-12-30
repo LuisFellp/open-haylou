@@ -1,5 +1,7 @@
 **English** | [Português](README.pt-BR.md) | [Español](README.es.md)
 
+<img src="docs/icone.png" alt="" width="96">
+
 # Open Haylou
 
 **For the Haylou S40, on Windows.** Independent project, not made or endorsed by Haylou.
@@ -67,15 +69,15 @@ Everything else works without it: equalizer, noise, spatial audio, spectrum, med
 
 ## Good to know
 
-- The headset talks to one app at a time. Close Haylou Sound if it is open on this PC.
+- The headset talks to one app at a time. If you use Haylou Sound in an Android emulator on this PC, close it first.
 - Closing the window keeps the app in the tray. To exit, use **Exit** on the icon.
-- The "Find" beep gets louder and louder. Take the headset off first.
+- **Find:** the headset beeps louder and louder until you stop it. It only works while the headset is on and connected to the PC.
 - **Spatial audio:** turning it on turns LDAC off, and the headset reconnects in a few seconds.
-- **LDAC:** the app turns LDAC on in the headset, but the Windows audio driver doesn't send LDAC.
+- **LDAC:** the switch is for phones and other devices that send LDAC. On the PC it changes nothing, because the Windows audio driver doesn't send LDAC.
 - **Switching the codec** changes a Windows driver option (`BluetoothAacEnable`) for every headset on the PC and restarts Bluetooth. Choosing AAC undoes it. If an open video stops with an audio error, reload the page.
 - **SBC:** the app shows the S40's calculated maximum (245 kbps), because the Bluetooth chip does the encoding and doesn't report the real rate.
 - **Headset microphone:** when a program uses it, Bluetooth switches to call mode and the sound gets worse. Turning it off avoids that.
-- **Hidden options:** they exist in the original app's code, but we don't know how they work on the S40 yet. The app can't undo the button function.
+- **Hidden options:** they exist in the original app's code, but we don't know how they work on the S40 yet. If you change what the headset buttons do, the app can't change it back.
 - **Presets:** the headset doesn't report their curves, so the drawing is only illustrative.
 - **Settings folder:** the app used to be called Haylou S40, so the program is still `S40.exe` and your settings stay in `%LOCALAPPDATA%\HaylouS40`.
 - **Privacy:** the spectrum uses the PC's sound output, not the microphone, and nothing is recorded or sent. The app goes online only to check GitHub for a new version once a day (you can turn it off) and Haylou's server when you look for a firmware update.

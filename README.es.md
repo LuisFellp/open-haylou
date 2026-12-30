@@ -1,5 +1,7 @@
 [English](README.md) | [Português](README.pt-BR.md) | **Español**
 
+<img src="docs/icone.png" alt="" width="96">
+
 # Open Haylou
 
 **Para el Haylou S40, en Windows.** Proyecto independiente, sin relación con Haylou.
@@ -41,7 +43,7 @@ La alternativa open source a **Haylou Sound** para el headset Haylou S40. Funcio
 - **Sonido:** audio espacial (dinámico o estático, con escenas de música, carrera y película), modo juego, LDAC y dos dispositivos
 - **Automatización:** perfiles que se aplican al abrir un programa y se deshacen al cerrarlo, y transparencia mientras un programa usa el micrófono
 - **Códec:** cuál está en uso, su tasa real en AAC y la elección entre AAC y SBC
-- **Windows:** icono en la bandeja con batería y modos de ruido, atajos, aviso de batería baja, inicio con Windows y micrófono del headset activado o desactivado y ventana siempre visible
+- **Windows:** icono en la bandeja con batería y modos de ruido, atajos, aviso de batería baja, inicio con Windows, micrófono del headset activado o desactivado y ventana siempre visible
 - **Headset:** renombrar, encontrar, actualizar el firmware y opciones ocultas (experimental)
 - En español, inglés y portugués, con tema claro, oscuro o negro (OLED) y el color de énfasis que elijas
 
@@ -67,15 +69,15 @@ Todo lo demás funciona sin eso: ecualizador, ruido, audio espacial, espectro, m
 
 ## Conviene saber
 
-- El headset habla con una app a la vez. Cierra Haylou Sound si está abierto en este PC.
+- El headset habla con una app a la vez. Si usas Haylou Sound en este PC con un emulador de Android, ciérralo antes.
 - Al cerrar la ventana, la app sigue en la bandeja. Para terminarla, usa **Salir** en el icono.
-- El pitido de "Encontrar" suena cada vez más fuerte. Quítate el headset antes.
+- **Encontrar:** el headset pita cada vez más fuerte hasta que lo detienes. Solo funciona si está encendido y conectado al PC.
 - **Audio espacial:** al activarlo se desactiva LDAC, y el headset se reconecta en unos segundos.
-- **LDAC:** la app activa LDAC en el headset, pero el controlador de audio de Windows no envía LDAC.
+- **LDAC:** la opción sirve para móviles y otros dispositivos que envían LDAC. En el PC no cambia nada, porque el controlador de audio de Windows no envía LDAC.
 - **Cambiar el códec** modifica una opción del controlador de Windows (`BluetoothAacEnable`), vale para todos los auriculares del PC y reinicia el Bluetooth. Elegir AAC lo deshace. Si un video abierto se detiene con un error de audio, recarga la página.
 - **SBC:** la app muestra el máximo calculado del S40 (245 kbps), porque el chip Bluetooth codifica el sonido y no informa la tasa real.
 - **Micrófono del headset:** cuando un programa lo usa, el Bluetooth pasa al modo de llamada y el sonido empeora. Desactivarlo lo evita.
-- **Opciones ocultas:** existen en el código de la app original, pero aún no sabemos cómo funcionan en el S40. La app no puede deshacer la función de los botones.
+- **Opciones ocultas:** existen en el código de la app original, pero aún no sabemos cómo funcionan en el S40. Si cambias lo que hacen los botones del headset, la app no puede volver a dejarlo como estaba.
 - **Preajustes:** el headset no informa sus curvas, así que el dibujo es solo ilustrativo.
 - **Carpeta de ajustes:** la app se llamaba Haylou S40, así que el programa sigue siendo `S40.exe` y tus ajustes se quedan en `%LOCALAPPDATA%\HaylouS40`.
 - **Privacidad:** el espectro usa la salida de sonido del PC, no el micrófono, y nada se graba ni se envía. La app solo se conecta a internet para ver en GitHub si hay una versión nueva, una vez al día (se puede desactivar), y al servidor de Haylou cuando buscas una actualización del headset.

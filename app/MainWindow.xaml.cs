@@ -58,6 +58,7 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBarArea);
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "S40.ico"));
         Dress();
 
         var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;

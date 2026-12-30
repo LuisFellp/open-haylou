@@ -17,7 +17,7 @@
       <Canvas x:Name="Glows" Opacity="{ThemeResource GlowOpacity}" />
     </Grid>
 
-    <Grid x:Name="TitleBarArea" Padding="24,0,0,0"><TextBlock Text="Open Haylou" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" /></Grid>
+    <Grid x:Name="TitleBarArea" Padding="24,0,0,0"><StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"><Image Source="ms-appx:///S40.ico" Width="16" Height="16" AutomationProperties.AccessibilityView="Raw" /><TextBlock Text="Open Haylou" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" /></StackPanel></Grid>
 
     <Grid x:Name="Offline" Grid.Row="1">
       <StackPanel MaxWidth="440" Padding="24" Spacing="12" VerticalAlignment="Center">

@@ -15,17 +15,19 @@
     <SelfContained>true</SelfContained>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.5.0</Version>
+    <Version>1.5.1</Version>
     <Product>Open Haylou</Product>
     <AssemblyTitle>Open Haylou</AssemblyTitle>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <PathMap>$(MSBuildProjectDirectory)=/app</PathMap>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <ApplicationIcon>S40.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SatelliteResourceLanguages>pt-BR;en-US</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="S40.ico" CopyToOutputDirectory="PreserveNewest" />
     <!-- Só a interface e a base. O pacote completo traz IA, busca e widgets, que o app não usa e pesam dezenas de MB. -->
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
     <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.0" />
