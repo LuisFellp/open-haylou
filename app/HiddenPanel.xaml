@@ -1,0 +1,26 @@
+<UserControl x:Class="S40.HiddenPanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <StackPanel>
+    <InfoBar IsOpen="True" IsClosable="False" Severity="Warning" Title="Opções ocultas" Margin="0,0,0,8"
+             Message="Elas existem no código do app original. Ainda não sabemos como funcionam nem se fazem algo no S40. O app lê a resposta do headset depois de cada mudança." />
+    <StackPanel x:Name="Rows" />
+    <Grid Style="{StaticResource Row}">
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center" Padding="0,8">
+        <TextBlock Text="Função dos botões" />
+        <TextBlock x:Name="ButtonNote" Text="Não dá para ler a função atual, então o app não consegue desfazer esta." Style="{StaticResource Hint}" TextWrapping="Wrap" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Spacing="8" Padding="0,8" Width="184">
+        <ComboBox x:Name="Gesture" HorizontalAlignment="Stretch" SelectedIndex="0" AutomationProperties.Name="Toque">
+          <x:String>Dois toques</x:String><x:String>Três toques</x:String><x:String>Toque longo</x:String>
+        </ComboBox>
+        <ComboBox x:Name="Function" HorizontalAlignment="Stretch" PlaceholderText="Escolha a função" AutomationProperties.Name="Função" SelectionChanged="Function_SelectionChanged" />
+        <Button x:Name="SendButton" Content="Enviar ao headset" HorizontalAlignment="Stretch" IsEnabled="False" Click="Send_Click" />
+      </StackPanel>
+    </Grid>
+    <Grid Style="{StaticResource Row}" BorderThickness="0">
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="Desfazer" /><TextBlock x:Name="UndoNote" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+      <Button x:Name="UndoButton" Grid.Column="1" Content="Voltar ao que estava" Click="Undo_Click" />
+    </Grid>
+  </StackPanel>
+</UserControl>

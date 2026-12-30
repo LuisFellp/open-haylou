@@ -26,6 +26,8 @@ public sealed class Tray : IDisposable
         _icon.Visible = true;
     }
 
+    public void Notify(string title, string text) => _icon.ShowBalloonTip(10_000, title, text, Forms.ToolTipIcon.None);
+
     public void Render()
     {
         _window.Render();

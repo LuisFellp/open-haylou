@@ -107,3 +107,10 @@ Socket RFCOMM, serviço `0000fd3d-0000-1000-8000-00805f9b34fb`, sem autenticaç�
 - Ligar dois aparelhos (09) desliga o LDAC. Os dois reiniciam a conexão, uns 4 s.
 - As curvas das predefinições numéricas (rock, clássico, baixo, suave) não existem no app original, só no headset. As 4 curvas prontas também não estão no APK; devem vir de `app/sound_market/page`.
 - Tipos de filtro do EQ (EqItemType): 0 low shelf, 1 pico, 2 high shelf, 3 passa-baixa, 4 passa-alta.
+
+## Opções ocultas (formatos do app original, 29/12/2026)
+- Desligamento automático (`08` id 00): 1 = 30 min, 2 = 1 h, 6 = 3 h, 10 = 5 h, 255 = nunca. O S40 lê 1.
+- Modo sono (config 0F) e atender sozinho (config 03): 0 ou 1. O S40 lê 0 no sono; no atender, um valor fora desses.
+- Botões (config 02): toque (1 duplo, 2 triplo, 3 longo), função esquerda, função direita. Funções: 0 assistente, 1 tocar/pausar, 2 anterior, 3 próxima, 4 volume +, 5 volume -, 6 ruído, 7 modo jogo, 255 nenhuma. Escrita NÃO testada no S40.
+- Anti-vazamento (`08` id 07): recusado pelo S40, continua 0.
+- Modo jogo e LDAC ficam ligados ao mesmo tempo no S40.

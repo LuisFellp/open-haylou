@@ -31,6 +31,7 @@ public sealed class Headset
     public string Name { get; private set; } = "";
     public int Battery { get; private set; } = -1;
     public int AncLevel { get; private set; }
+    public ulong Address { get; private set; }
 
     // Predefinição numérica do headset, ou null quando ele está usando uma curva enviada.
     public byte? EqPreset { get; private set; }
@@ -90,6 +91,7 @@ public sealed class Headset
         using var socket = new Socket((AddressFamily)32, SocketType.Stream, (ProtocolType)3) { SendTimeout = 2000 };
         socket.Connect(new BluetoothEndPoint(address, Service));
         _socket = socket;
+        Address = address;
         var reader = Task.Factory.StartNew(() => ReadLoop(socket), TaskCreationOptions.LongRunning);
         try
         {
@@ -129,9 +131,25 @@ public sealed class Headset
 
     async Task ReadStatusAsync(Status s)
     {
-        var mask = 1u << (byte)s;
+        if (await ReadRawStatusAsync((byte)s) is { } value) lock (_status) _status[s] = value;
+    }
+
+    public async Task<byte?> ReadRawStatusAsync(byte type)
+    {
+        var mask = 1u << type;
         var r = await RequestAsync(0x09, [(byte)(mask >> 24), (byte)(mask >> 16), (byte)(mask >> 8), (byte)mask]);
-        if (r is [>= 2, var type, var value, ..] && type == (byte)s) lock (_status) _status[s] = value;
+        return r is [>= 2, var got, var value, ..] && got == type ? value : null;
+    }
+
+    public async Task<byte[]?> ReadConfigAsync(byte id) => await RequestAsync(0xF3, [0, id]) is [_, _, var got, .. var data] && got == id ? data : null;
+
+    public async Task<bool> WriteOptionAsync(byte id, byte value) => await RequestAsync(0x08, [2, id, value]) is not null;
+
+    public async Task<bool> WriteConfigAsync(byte id, params byte[] data) => await RequestAsync(0xF2, [(byte)(data.Length + 2), 0, id, .. data]) is not null;
+
+    public async Task ReloadAsync()
+    {
+        try { await RefreshAsync(); } catch (IOException) { }
     }
 
     async Task ReadAncLevelAsync()

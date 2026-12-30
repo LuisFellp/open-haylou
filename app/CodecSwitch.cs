@@ -1,11 +1,7 @@
-using System.ComponentModel;
-using System.Diagnostics;
 using Microsoft.Win32;
 using Windows.Devices.Radios;
 
 namespace S40;
-
-public enum SwitchResult { Done, Denied, Failed }
 
 // O Windows usa AAC sempre que o fone aceita. Sem o AAC, cai para o SBC. Vale para todos os fones do PC.
 public static class CodecSwitch
@@ -21,22 +17,7 @@ public static class CodecSwitch
         }
     }
 
-    public static async Task<SwitchResult> ChangeAsync(bool sbc)
-    {
-        try
-        {
-            using var helper = await Task.Run(() => Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"{Program.SwitchArgument} {(sbc ? "sbc" : "aac")}") { UseShellExecute = true, Verb = "runas" }));
-            if (helper is null) return SwitchResult.Failed;
-            await helper.WaitForExitAsync();
-            return helper.ExitCode == 0 ? SwitchResult.Done : SwitchResult.Failed;
-        }
-        catch (Win32Exception e) when (e.NativeErrorCode == 1223) { return SwitchResult.Denied; }
-        catch (Win32Exception e)
-        {
-            Log.Write("troca de codec: " + e.Message);
-            return SwitchResult.Failed;
-        }
-    }
+    public static Task<ElevatedResult> ChangeAsync(bool sbc) => Elevated.RunAsync(Program.SwitchArgument, sbc ? "sbc" : "aac");
 
     // Processo de administrador, separado do app: se o app fechar no meio, o Bluetooth volta a ligar mesmo assim.
     public static int Run(string codec)

@@ -3,6 +3,21 @@ using System.Text.Json;
 namespace S40;
 
 // O headset não informa qual curva está tocando, então a última enviada fica guardada aqui.
+public sealed class SavedCurve
+{
+    public string Name { get; set; } = "";
+    public double[] Gains { get; set; } = new double[10];
+}
+
+public sealed class Game
+{
+    // Nome do processo, sem .exe.
+    public string Process { get; set; } = "";
+    public string? Curve { get; set; }
+}
+
+public sealed record BeforeGame(byte? Gaming, byte? Ldac, byte? Spatial, string? Curve);
+
 public sealed class Settings
 {
     static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HaylouS40");
@@ -11,12 +26,28 @@ public sealed class Settings
     public string LastCurve { get; set; } = "";
     public double[] CustomGains { get; set; } = new double[10];
 
+    public List<SavedCurve> Curves { get; set; } = [];
+    public List<Game> Games { get; set; } = [];
+
+    // Fica gravado para os ajustes voltarem mesmo se o app fechar com o jogo aberto.
+    public BeforeGame? BeforeGame { get; set; }
+
+    // Em %; 0 desliga o aviso.
+    public int LowBattery { get; set; } = 20;
+    public int NoiseKey { get; set; }
+    public bool CheckUpdates { get; set; } = true;
+    public DateTime LastUpdateCheck { get; set; }
+
+    // Valor que cada opção oculta tinha antes da primeira mudança.
+    public Dictionary<string, int> HiddenBefore { get; set; } = [];
+
     public static Settings Load()
     {
         try
         {
             var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(File_)) ?? new();
             if (s.CustomGains is not { Length: 10 }) s.CustomGains = new double[10];
+            s.Curves.RemoveAll(c => c.Gains is not { Length: 10 });
             return s;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return new(); }

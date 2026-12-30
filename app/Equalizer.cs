@@ -1,0 +1,26 @@
+namespace S40;
+
+// Junta as curvas do app com as que a pessoa salvou, e sabe qual está no headset.
+public static class Equalizer
+{
+    static Settings S => App.Settings;
+
+    public static EqChoice[] All => [.. Eq.Choices, .. S.Curves.Select(c => new EqChoice(c.Name, Saved: true))];
+
+    public static EqChoice? Current => App.Headset.EqPreset is { } p
+        ? Eq.Choices.FirstOrDefault(c => c.Preset == p)
+        : All.FirstOrDefault(c => c.Preset is null && c.Name == S.LastCurve);
+
+    public static double[] Gains(EqChoice c) => S.Curves.FirstOrDefault(s => c.Saved && s.Name == c.Name)?.Gains ?? S.CustomGains;
+
+    public static async Task<bool> ApplyAsync(EqChoice c)
+    {
+        if (c.Preset is { } preset) return await App.Headset.SetEqPresetAsync(preset);
+        var before = S.LastCurve;
+        S.LastCurve = c.Name;
+        var ok = await App.Headset.SendCurveAsync(c.Curve ?? Eq.CustomCurve(Gains(c)));
+        if (!ok) S.LastCurve = before;
+        S.Save();
+        return ok;
+    }
+}

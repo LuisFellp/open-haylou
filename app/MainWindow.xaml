@@ -2,24 +2,6 @@
   <Window.SystemBackdrop><DesktopAcrylicBackdrop /></Window.SystemBackdrop>
   <Grid x:Name="Root">
     <Grid.RowDefinitions><RowDefinition Height="40" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-    <Grid.Resources>
-      <Style x:Key="Row" TargetType="Grid">
-        <Setter Property="MinHeight" Value="60" />
-        <Setter Property="ColumnSpacing" Value="16" />
-        <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
-        <Setter Property="BorderThickness" Value="0,0,0,1" />
-      </Style>
-      <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
-        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-      </Style>
-      <Style x:Key="RowSwitch" TargetType="ToggleSwitch" BasedOn="{StaticResource DefaultToggleSwitchStyle}">
-        <Setter Property="MinWidth" Value="0" />
-        <Setter Property="OnContent" Value="" />
-        <Setter Property="OffContent" Value="" />
-        <Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="Margin" Value="0,0,-12,0" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-      </Style>
-    </Grid.Resources>
 
     <Grid x:Name="TitleBarArea" Padding="24,0,0,0"><TextBlock Text="Haylou S40" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" /></Grid>
 
@@ -34,20 +16,34 @@
 
     <ScrollViewer x:Name="Online" Grid.Row="1" Visibility="Collapsed">
       <StackPanel x:Name="Page" VerticalAlignment="Top" SizeChanged="Page_SizeChanged">
-        <Grid Padding="24,4,24,0" ColumnSpacing="24">
-          <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-          <StackPanel VerticalAlignment="Bottom" Spacing="8">
-            <TextBlock x:Name="NameText" FontFamily="Segoe UI Variable Display" FontSize="32" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-            <ComboBox x:Name="EqBox" MinWidth="240" MinHeight="40" PlaceholderText="Curva de outro app" AutomationProperties.Name="Equalizador" SelectionChanged="Eq_SelectionChanged" />
-            <TextBlock x:Name="StageNote" Style="{StaticResource Hint}" TextWrapping="Wrap" />
-          </StackPanel>
-          <StackPanel Grid.Column="1" VerticalAlignment="Bottom">
-            <TextBlock x:Name="BatteryText" FontFamily="Segoe UI Variable Display" FontSize="56" FontWeight="SemiLight" HorizontalAlignment="Right" LineHeight="60" />
-            <TextBlock Text="de bateria" Style="{StaticResource Hint}" HorizontalAlignment="Right" />
-          </StackPanel>
-        </Grid>
+        <StackPanel MaxWidth="1008" Padding="24,4,24,16" Spacing="16">
+          <Grid ColumnSpacing="24">
+            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <Button x:Name="RenameButton" Background="Transparent" BorderThickness="0" Padding="8,0" Margin="-8,0,0,0" HorizontalAlignment="Left" ToolTipService.ToolTip="Renomear" Click="Rename_Click">
+              <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <TextBlock x:Name="NameText" FontFamily="Segoe UI Variable Display" FontSize="32" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <FontIcon Grid.Column="1" Glyph="&#xE70F;" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+              </Grid>
+            </Button>
+            <TextBlock x:Name="BatteryText" Grid.Column="1" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Normal" VerticalAlignment="Center" />
+          </Grid>
+          <InfoBar x:Name="Notice" IsOpen="False" />
+          <Grid ColumnSpacing="24">
+            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="Equalizador" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+              <TextBlock x:Name="StageNote" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Button x:Name="DeleteCurve" Content="Apagar" Click="DeleteCurve_Click" />
+              <Button x:Name="SaveCurve" Content="Salvar como" Click="SaveCurve_Click" />
+            <ComboBox x:Name="EqBox" Width="184" VerticalAlignment="Center" PlaceholderText="Curva de outro app" AutomationProperties.Name="Equalizador" SelectionChanged="Eq_SelectionChanged" />
+            </StackPanel>
+          </Grid>
+        </StackPanel>
 
-        <Grid x:Name="Stage" Height="372" Margin="0,16,0,0" SizeChanged="Stage_SizeChanged">
+        <Grid x:Name="Stage" Height="288" SizeChanged="Stage_SizeChanged">
           <Canvas x:Name="Plot" IsHitTestVisible="False">
             <Line x:Name="ZeroLine" Stroke="{ThemeResource ControlStrongStrokeColorDefaultBrush}" StrokeThickness="1" StrokeDashArray="2,4" />
             <Path x:Name="CurveFill">
@@ -71,91 +67,99 @@
             </Grid.Resources>
           </Grid>
           <Grid x:Name="BandLabels" Height="20" Margin="0,244,0,0" VerticalAlignment="Top" />
-          <local:NoiseBar x:Name="Bar" VerticalAlignment="Bottom" MaxWidth="640" Margin="24,0,24,28" Picked="Bar_Picked" />
         </Grid>
 
-        <InfoBar x:Name="Notice" Margin="24,0,24,16" IsOpen="False" />
-
-        <Grid x:Name="AncPanel" Padding="24,0,24,24" ColumnSpacing="32" RowSpacing="8" HorizontalAlignment="Center">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-          <StackPanel Orientation="Horizontal" Spacing="12">
-            <TextBlock Text="Força do ANC" VerticalAlignment="Center" />
-            <Slider x:Name="AncLevel" Minimum="1" Maximum="3" StepFrequency="1" TickFrequency="1" TickPlacement="Outside" SnapsTo="Ticks" Width="140" AutomationProperties.Name="Força do ANC" ValueChanged="AncLevel_ValueChanged" />
-          </StackPanel>
-          <CheckBox x:Name="Wind" Grid.Column="1" Content="Reduzir vento" Click="Wind_Click" />
-        </Grid>
-
-        <Grid x:Name="Lists" Padding="24,0,24,32" ColumnSpacing="48" RowSpacing="24">
+        <Grid x:Name="Lists" MaxWidth="1008" Padding="24,20,24,0" ColumnSpacing="48" RowSpacing="36">
           <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
-          <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-          <StackPanel>
-            <TextBlock Text="Som" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,0,0,4" />
-            <Grid Style="{StaticResource Row}">
-              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-              <TextBlock Text="Áudio espacial" VerticalAlignment="Center" />
-              <ComboBox x:Name="Spatial" Grid.Column="1" Width="152" VerticalAlignment="Center" AutomationProperties.Name="Áudio espacial" SelectionChanged="Spatial_SelectionChanged">
-                <x:String>Dinâmico</x:String><x:String>Estático</x:String><x:String>Desligado</x:String>
-              </ComboBox>
-            </Grid>
-            <Grid x:Name="SceneRow" Style="{StaticResource Row}">
-              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-              <TextBlock Text="Cena do áudio espacial" VerticalAlignment="Center" TextWrapping="Wrap" />
-              <ComboBox x:Name="Scene" Grid.Column="1" Width="152" VerticalAlignment="Center" AutomationProperties.Name="Cena do áudio espacial" SelectionChanged="Scene_SelectionChanged">
-                <x:String>Música</x:String><x:String>Corrida</x:String>
-              </ComboBox>
-            </Grid>
-            <Grid Style="{StaticResource Row}">
-              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-              <StackPanel VerticalAlignment="Center" Padding="0,8"><TextBlock Text="Modo jogo" /><TextBlock Text="Menos atraso no som" Style="{StaticResource Hint}" /></StackPanel>
-              <ToggleSwitch x:Name="Gaming" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="Modo jogo" Toggled="Gaming_Toggled" />
-            </Grid>
-            <Grid Style="{StaticResource Row}">
-              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-              <StackPanel VerticalAlignment="Center" Padding="0,8"><TextBlock Text="LDAC" /><TextBlock Text="Não funciona junto com dois aparelhos. O Windows só envia LDAC com um driver próprio." Style="{StaticResource Hint}" /></StackPanel>
-              <ToggleSwitch x:Name="Ldac" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="LDAC" Toggled="Ldac_Toggled" />
-            </Grid>
-          </StackPanel>
-          <StackPanel x:Name="DeviceList" Grid.Column="1">
-            <TextBlock Text="Headset" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,0,0,4" />
-            <Grid Style="{StaticResource Row}">
-              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-              <StackPanel VerticalAlignment="Center" Padding="0,8"><TextBlock Text="Dois aparelhos" /><TextBlock Text="PC e celular juntos. Ligar isto desliga o LDAC." Style="{StaticResource Hint}" /></StackPanel>
-              <ToggleSwitch x:Name="Multipoint" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="Dois aparelhos" Toggled="Multipoint_Toggled" />
-            </Grid>
-            <Grid Style="{StaticResource Row}">
-              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-              <TextBlock Text="Nome" VerticalAlignment="Center" />
-              <Button x:Name="RenameButton" Grid.Column="1" Content="Renomear" Click="Rename_Click" />
-            </Grid>
-            <Grid Style="{StaticResource Row}">
-              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-              <StackPanel VerticalAlignment="Center" Padding="0,8"><TextBlock Text="Encontrar" /><TextBlock Text="Toca um bipe que vai ficando alto. Tire da cabeça antes." Style="{StaticResource Hint}" /></StackPanel>
-              <ToggleButton x:Name="Find" Grid.Column="1" Content="Tocar bipe" Click="Find_Click" />
-            </Grid>
-          </StackPanel>
-          <StackPanel Grid.Row="2" Grid.ColumnSpan="2">
-            <TextBlock Text="Codec" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,0,0,4" />
-            <Grid Style="{StaticResource Row}">
-              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-              <StackPanel VerticalAlignment="Center" Padding="0,8">
-                <TextBlock Text="Codec usado pelo Windows" TextWrapping="Wrap" />
-                <TextBlock x:Name="CodecChoiceNote" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+          <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+          <StackPanel Spacing="36">
+            <StackPanel>
+              <TextBlock Text="Ruído" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
+              <local:NoiseBar x:Name="Bar" Margin="0,4,0,0" Picked="Bar_Picked" />
+              <StackPanel x:Name="AncPanel">
+              <Grid Style="{StaticResource Row}">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Força do ANC" TextWrapping="Wrap" /><TextBlock x:Name="AncNote" Text="Disponível no modo ANC" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <Slider x:Name="AncLevel" Grid.Column="1" Minimum="1" Maximum="3" StepFrequency="1" TickFrequency="1" TickPlacement="Outside" SnapsTo="Ticks" Width="184" VerticalAlignment="Center" AutomationProperties.Name="Força do ANC" ValueChanged="AncLevel_ValueChanged" />
+              </Grid>
+              <Grid Style="{StaticResource Row}" BorderThickness="0">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Reduzir vento" TextWrapping="Wrap" /><TextBlock x:Name="WindNote" Text="Disponível no modo ANC" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ToggleSwitch x:Name="Wind" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="Reduzir vento" Toggled="Wind_Toggled" />
+              </Grid>
               </StackPanel>
-              <ComboBox x:Name="CodecChoice" Grid.Column="1" Width="152" VerticalAlignment="Center" AutomationProperties.Name="Codec usado pelo Windows" SelectionChanged="CodecChoice_SelectionChanged">
-                <x:String>AAC</x:String><x:String>SBC</x:String>
-              </ComboBox>
-            </Grid>
-            <Grid Style="{StaticResource Row}">
-              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-              <StackPanel VerticalAlignment="Center" Padding="0,8">
-                <TextBlock x:Name="CodecText" TextWrapping="Wrap" />
-                <TextBlock x:Name="CodecNote" Style="{StaticResource Hint}" TextWrapping="Wrap" />
-              </StackPanel>
-              <TextBlock x:Name="CodecRate" Grid.Column="1" FontFamily="Segoe UI Variable Display" FontSize="28" FontWeight="SemiLight" VerticalAlignment="Center" />
-              <Button x:Name="CodecButton" Grid.Column="2" VerticalAlignment="Center" Click="Codec_Click" />
-            </Grid>
+            </StackPanel>
+            <StackPanel>
+              <TextBlock Text="Som" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
+              <Grid Style="{StaticResource Row}">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Áudio espacial" TextWrapping="Wrap" /></StackPanel>
+                <ComboBox x:Name="Spatial" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="Áudio espacial" SelectionChanged="Spatial_SelectionChanged"><x:String>Dinâmico</x:String><x:String>Estático</x:String><x:String>Desligado</x:String></ComboBox>
+              </Grid>
+              <Grid x:Name="SceneRow" Style="{StaticResource Row}">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Cena do áudio espacial" TextWrapping="Wrap" /><TextBlock x:Name="SceneNote" Text="Disponível com o áudio espacial ligado" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ComboBox x:Name="Scene" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="Cena do áudio espacial" SelectionChanged="Scene_SelectionChanged"><x:String>Música</x:String><x:String>Corrida</x:String></ComboBox>
+              </Grid>
+              <Grid Style="{StaticResource Row}">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Modo jogo" TextWrapping="Wrap" /><TextBlock Text="Menos atraso no som" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ToggleSwitch x:Name="Gaming" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="Modo jogo" Toggled="Gaming_Toggled" />
+              </Grid>
+              <Grid Style="{StaticResource Row}" BorderThickness="0">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Jogos" TextWrapping="Wrap" /><TextBlock x:Name="GamesNote" Text="Ligam o modo jogo sozinhos ao abrir." Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <Button Grid.Column="1" Content="Escolher" VerticalAlignment="Center" AutomationProperties.Name="Escolher jogos" Click="Games_Click" />
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+          <StackPanel x:Name="SecondColumn" Grid.Column="1" Spacing="36">
+            <StackPanel>
+              <TextBlock Text="Codec" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
+              <Grid Style="{StaticResource Row}">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Codec do Windows" TextWrapping="Wrap" /><TextBlock x:Name="CodecChoiceNote" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ComboBox x:Name="CodecChoice" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="Codec do Windows" SelectionChanged="CodecChoice_SelectionChanged"><x:String>AAC</x:String><x:String>SBC</x:String></ComboBox>
+              </Grid>
+              <Grid Style="{StaticResource Row}">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="LDAC" TextWrapping="Wrap" /><TextBlock Text="Só no headset: o driver do Windows não envia LDAC." Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ToggleSwitch x:Name="Ldac" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="LDAC" Toggled="Ldac_Toggled" />
+              </Grid>
+              <Grid Style="{StaticResource Row}" BorderThickness="0">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Padding="0,3">
+                  <TextBlock Text="Codec em uso" TextWrapping="Wrap" />
+                  <TextBlock x:Name="CodecNote" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock x:Name="CodecRate" Grid.Column="1" Style="{ThemeResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
+                <Button x:Name="CodecButton" Grid.Column="2" VerticalAlignment="Center" Click="Codec_Click" />
+              </Grid>
+            </StackPanel>
+            <StackPanel>
+              <TextBlock Text="Headset" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
+              <Grid Style="{StaticResource Row}">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Dois aparelhos" TextWrapping="Wrap" /><TextBlock Text="PC e celular juntos. Desliga o LDAC." Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ToggleSwitch x:Name="Multipoint" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="Dois aparelhos" Toggled="Multipoint_Toggled" />
+              </Grid>
+              <Grid Style="{StaticResource Row}">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Encontrar" TextWrapping="Wrap" /><TextBlock Text="O bipe vai ficando alto. Tire da cabeça antes." Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ToggleButton x:Name="Find" Grid.Column="1" Content="Tocar bipe" VerticalAlignment="Center" Click="Find_Click" />
+              </Grid>
+              <Grid Style="{StaticResource Row}" BorderThickness="0">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Microfone do headset" TextWrapping="Wrap" /><TextBlock x:Name="MicNote" Text="Desligado, o som não cai para qualidade de chamada." Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ToggleSwitch x:Name="Mic" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="Microfone do headset" Toggled="Mic_Toggled" />
+              </Grid>
+            </StackPanel>
           </StackPanel>
         </Grid>
+        <StackPanel MaxWidth="1008" Padding="24,0,24,24" Spacing="8">
+          <Expander Header="Ajustes do app" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"><local:AppPanel /></Expander>
+          <Expander Header="Opções ocultas (experimental)" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Expanding="Hidden_Expanding"><local:HiddenPanel x:Name="HiddenOptions" /></Expander>
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
   </Grid>

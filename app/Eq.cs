@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace S40;
 
-public sealed record EqChoice(string Name, byte? Preset = null, string? Curve = null)
+public sealed record EqChoice(string Name, byte? Preset = null, string? Curve = null, bool Saved = false)
 {
     public bool IsCustom => Preset is null && Curve is null;
     public override string ToString() => Name;
@@ -28,6 +28,17 @@ public static class Eq
         new("Melhoria de graves", Curve: "-5,-5,10,4,0,20,0.8,0,5,160,0.7,1,-7,330,0.6,1,-6,650,0.6,1,-1.5,800,1.4,1,-9,4500,1.5,1,-10,6700,1.3,1,-9,15000,0.8,1,-9,9500,1.0,1,-4,2000,0.8\n0,0,9,4,0,20,0.8,1,-4.5,200,0.7,1,-13,590,0.9,1,-10,4500,1.5,1,-14,6700,1.3,1,-13,15000,0.8,1,-3,900,2.0,1,-7,9000,1.0,1,-4.5,2000,0.8"),
         new("Vozes puras", Curve: "-3,-3,6,4,0,100,0.6,1,-4,110,0.8,1,2,2000,1.0,1,-2,750,1.8,1,-7,5500,1.8,3,0,8000,0.8\n-5,-5,6,4,0,100,0.8,1,-1.5,800,1.4,1,-6,5000,3.5,1,-3,6700,1.3,3,0,8000,0.8,1,-4,220,2.0"),
     ];
+
+    // Desenho de enfeite: a curva destas predefinições só existe dentro do headset.
+    public static double[] Sketch(byte? preset) => preset switch
+    {
+        0x00 => [1.5, 2.5, 2, 0.5, -0.5, 0, 1, 1.5, 2, 1],
+        0x02 => [4, 4.5, 2.5, -0.5, -2, -1, 1.5, 3.5, 4, 3],
+        0x03 => [3, 3, 2, 1, -1, -1, 0, 2, 3, 3.5],
+        0x06 => [5, 5, 4, 2, 0, -1, -1.5, -1, -0.5, -1],
+        0x07 => [0, 1, 2, 2.5, 2, 1, 0, -1, -2, -3],
+        _ => [1, 1.5, 1, 0, 0.5, 1.5, 1, 0, 0.5, 1],
+    };
 
     public static string CustomCurve(double[] gains)
     {

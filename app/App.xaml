@@ -11,6 +11,22 @@
       <Color x:Key="SystemAccentColorDark1">#A34C1D</Color>
       <Color x:Key="SystemAccentColorDark2">#853B14</Color>
       <Color x:Key="SystemAccentColorDark3">#632A0C</Color>
+      <Style x:Key="Row" TargetType="Grid">
+        <Setter Property="MinHeight" Value="60" />
+        <Setter Property="ColumnSpacing" Value="16" />
+        <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+      </Style>
+      <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+      </Style>
+      <Style x:Key="RowSwitch" TargetType="ToggleSwitch" BasedOn="{StaticResource DefaultToggleSwitchStyle}">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="OnContent" Value="" />
+        <Setter Property="OffContent" Value="" />
+        <Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="Margin" Value="0,0,-12,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+      </Style>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
           <Color x:Key="CopperColor">#EE9B68</Color>

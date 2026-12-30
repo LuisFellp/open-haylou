@@ -11,6 +11,11 @@ public partial class App : Application
 
     public static Headset Headset { get; } = new();
     public static CodecMonitor Codec { get; } = new();
+    public static Settings Settings { get; } = Settings.Load();
+
+    static HotKey? _key;
+    GameWatch? _games;
+    bool _warned;
 
     public App()
     {
@@ -24,7 +29,7 @@ public partial class App : Application
         _single = new Mutex(true, "HaylouS40.Unico", out var first);
         if (!first)
         {
-            show.Set();
+            if (!Program.InTray) show.Set();
             Exit();
             return;
         }
@@ -33,10 +38,36 @@ public partial class App : Application
         _main = new MainWindow();
         _tray = new Tray(ShowMain, Quit);
         ThreadPool.RegisterWaitForSingleObject(show, (_, _) => ui.TryEnqueue(ShowMain), null, -1, false);
-        Headset.Changed += () => ui.TryEnqueue(() => { _main.Render(); _tray.Render(); });
+        Headset.Changed += () => ui.TryEnqueue(() => { _main.Render(); _tray.Render(); WarnBattery(); });
         Codec.Changed += () => ui.TryEnqueue(_main.RenderCodec);
-        _main.Activate();
+        _key = new HotKey(() => _ = SwitchNoiseAsync());
+        if (!UseNoiseKey()) Log.Write("atalho de ruído em uso por outro programa");
+        _games = new GameWatch(ui);
+        if (!Program.InTray) _main.Activate();
         Headset.Start();
+        _ = CheckUpdatesAsync();
+    }
+
+    public static bool UseNoiseKey() => _key!.Use(Settings.NoiseKey);
+
+    static async Task SwitchNoiseAsync()
+    {
+        if (Headset.State == LinkState.Connected) await Headset.SetAsync(Option.Noise, Status.Noise, (byte)(Headset.Get(Status.Noise) == 1 ? 2 : 1));
+    }
+
+    void WarnBattery()
+    {
+        if (Headset.State != LinkState.Connected || Headset.Battery < 0) return;
+        // Só avisa de novo depois que a carga subir com folga.
+        if (Headset.Battery > Settings.LowBattery + 5) _warned = false;
+        if (_warned || Headset.Battery > Settings.LowBattery || Settings.LowBattery == 0) return;
+        _warned = true;
+        _tray!.Notify("Bateria do headset em " + Headset.Battery + "%", "Carregue o " + Headset.Name + ".");
+    }
+
+    async Task CheckUpdatesAsync()
+    {
+        if (await Updates.CheckAsync() is { } version) _main!.OfferUpdate(version);
     }
 
     void ShowMain()
