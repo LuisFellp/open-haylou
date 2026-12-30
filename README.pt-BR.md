@@ -33,13 +33,13 @@ A alternativa open source ao **Haylou Sound** para o headset Haylou S40. Roda di
 ## O que faz
 
 - **Equalizador:** 10 bandas arrastáveis, as predefinições do headset, curvas com nome, comparar, desfazer com Ctrl+Z e importar ou exportar em `.txt`
-- **Espectro ao vivo:** desenhado no ritmo do seu monitor, com o atraso do Bluetooth ajustável. A curva aparece quando você mexe no equalizador
+- **Espectro ao vivo:** detalhado, em 10 bandas alinhadas ao equalizador ou em barras, com queda, quadros por segundo e atraso do Bluetooth ajustáveis. A cor da janela acompanha o som. A curva aparece quando você mexe no equalizador
 - **Controle de mídia:** o que está tocando no PC, anterior, tocar ou pausar e próxima
-- **Ruído:** ANC com força e redução de vento, adaptativo e transparência
+- **Ruído:** ANC com força e filtro de vento, adaptativo e transparência
 - **Som:** áudio espacial (dinâmico ou estático, com as cenas Música, Corrida e Filme), modo jogo, LDAC e dois aparelhos
 - **Automação:** perfis que entram quando um programa abre e saem quando ele fecha, e transparência enquanto um programa usa o microfone
 - **Codec:** qual está em uso, a taxa real em AAC e a escolha entre AAC e SBC
-- **Windows:** ícone na bandeja com bateria e modos de ruído, atalhos, aviso de bateria baixa, início com o Windows e microfone do headset ligado ou desligado
+- **Windows:** ícone na bandeja com bateria e modos de ruído, atalhos, aviso de bateria baixa, início com o Windows e microfone do headset ligado ou desligado e janela sempre no topo
 - **Headset:** renomear, encontrar, atualizar o firmware e opções ocultas (experimental)
 - Em português, inglês e espanhol, com a cor de destaque que você escolher
 

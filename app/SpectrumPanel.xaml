@@ -1,0 +1,35 @@
+<UserControl x:Class="S40.SpectrumPanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:S40">
+  <StackPanel Width="380">
+    <Grid Style="{StaticResource Row}" MinHeight="48">
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Espectro ao vivo'}" /></StackPanel>
+      <ToggleSwitch x:Name="Live" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Espectro ao vivo'}" Toggled="Switch_Toggled" />
+    </Grid>
+    <Grid Style="{StaticResource Row}" MinHeight="48">
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Estilo do espectro'}" /></StackPanel>
+      <ComboBox x:Name="Shape" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Estilo do espectro'}" SelectionChanged="Waves_SelectionChanged">
+        <ComboBoxItem Content="{local:Tr Key='Detalhado'}" /><ComboBoxItem Content="{local:Tr Key='10 bandas'}" /><ComboBoxItem Content="{local:Tr Key='Barras'}" />
+      </ComboBox>
+    </Grid>
+    <Grid Style="{StaticResource Row}" MinHeight="48">
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Queda das ondas'}" /></StackPanel>
+      <ComboBox x:Name="Fall" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Queda das ondas'}" SelectionChanged="Waves_SelectionChanged">
+        <ComboBoxItem Content="{local:Tr Key='Rápida'}" /><ComboBoxItem Content="{local:Tr Key='Normal'}" /><ComboBoxItem Content="{local:Tr Key='Lenta'}" />
+      </ComboBox>
+    </Grid>
+    <Grid Style="{StaticResource Row}" MinHeight="48">
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Quadros por segundo'}" /><TextBlock Text="{local:Tr Key='Menos quadros pesam menos.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+      <ComboBox x:Name="Frames" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Quadros por segundo'}" SelectionChanged="Waves_SelectionChanged">
+        <ComboBoxItem Content="{local:Tr Key='Ritmo do monitor'}" /><ComboBoxItem Content="{local:Tr Key='60 quadros'}" /><ComboBoxItem Content="{local:Tr Key='30 quadros'}" />
+      </ComboBox>
+    </Grid>
+    <Grid Style="{StaticResource Row}" MinHeight="48" BorderThickness="0">
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Atraso do espectro'}" /><TextBlock Text="{local:Tr Key='Para as ondas baterem com o som.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+      <Button x:Name="Sync" Grid.Column="1" Content="{local:Tr Key='Ajustar'}" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Ajustar o atraso do espectro'}" Click="Sync_Click" />
+    </Grid>
+  </StackPanel>
+</UserControl>

@@ -33,13 +33,13 @@ La alternativa open source a **Haylou Sound** para el headset Haylou S40. Funcio
 ## Qué hace
 
 - **Ecualizador:** 10 bandas arrastrables, los preajustes del headset, curvas con nombre, comparar, deshacer con Ctrl+Z e importar o exportar en `.txt`
-- **Espectro en vivo:** dibujado al ritmo de tu monitor, con el retraso del Bluetooth ajustable. La curva aparece cuando tocas el ecualizador
+- **Espectro en vivo:** detallado, en 10 bandas alineadas con el ecualizador o en barras, con caída, cuadros por segundo y retraso del Bluetooth ajustables. El color de la ventana sigue el sonido. La curva aparece cuando tocas el ecualizador
 - **Control multimedia:** lo que suena en el PC, anterior, reproducir o pausar y siguiente
-- **Ruido:** ANC con intensidad y reducción de viento, adaptativo y transparencia
+- **Ruido:** ANC con intensidad y filtro de viento, adaptativo y transparencia
 - **Sonido:** audio espacial (dinámico o estático, con escenas de música, carrera y película), modo juego, LDAC y dos dispositivos
 - **Automatización:** perfiles que se aplican al abrir un programa y se deshacen al cerrarlo, y transparencia mientras un programa usa el micrófono
 - **Códec:** cuál está en uso, su tasa real en AAC y la elección entre AAC y SBC
-- **Windows:** icono en la bandeja con batería y modos de ruido, atajos, aviso de batería baja, inicio con Windows y micrófono del headset activado o desactivado
+- **Windows:** icono en la bandeja con batería y modos de ruido, atajos, aviso de batería baja, inicio con Windows y micrófono del headset activado o desactivado y ventana siempre visible
 - **Headset:** renombrar, encontrar, actualizar el firmware y opciones ocultas (experimental)
 - En español, inglés y portugués, con el color de acento que elijas
 

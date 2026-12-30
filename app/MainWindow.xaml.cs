@@ -36,7 +36,10 @@ public sealed partial class MainWindow : Window
     double[] _wave = new double[Points];
     readonly double[] _drawn = new double[Points];
     double _mix;
-    long _touched, _frame;
+    long _touched, _frame, _shone;
+    double _stageTop;
+    Pacer? _pacer;
+    int _limit;
     bool _holding, _live, _focused;
     string _note = "";
 
@@ -63,9 +66,12 @@ public sealed partial class MainWindow : Window
         {
             p.PreferredMinimumWidth = (int)(480 * scale);
             p.PreferredMinimumHeight = (int)(480 * scale);
+            p.IsAlwaysOnTop = S.OnTop;
         }
         AppWindow.Closing += (_, e) => { e.Cancel = true; AppWindow.Hide(); };
         Root.SizeChanged += (_, _) => Reflow();
+        // O degradê das luzes não relê a cor sozinho: elas são refeitas no próximo desenho.
+        Root.ActualThemeChanged += (_, _) => { Glows.Children.Clear(); Draw(); };
 #if TEMA_CLARO
         Root.RequestedTheme = ElementTheme.Light;
 #endif
@@ -100,6 +106,7 @@ public sealed partial class MainWindow : Window
         EqBox.ItemsSource = Equalizer.All;
         Array.Fill(_shown, 0.5);
         Array.Fill(_target, 0.5);
+        Pin.IsChecked = S.OnTop;
         Render();
         RenderCodec();
     }
@@ -139,6 +146,7 @@ public sealed partial class MainWindow : Window
     {
         var on = H.State == LinkState.Connected;
         Online.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        Backdrop.Visibility = H.State == LinkState.Connected ? Visibility.Visible : Visibility.Collapsed;
         Offline.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
         if (!on) { RenderOffline(); return; }
 
@@ -150,25 +158,25 @@ public sealed partial class MainWindow : Window
         Bar.Show(noise);
         // Desativar em vez de esconder: a tela não pula quando o modo muda.
         AncLevel.IsEnabled = Wind.IsEnabled = noise == 1;
-        AncNote.Text = noise == 1 ? T("Três níveis") : T("Disponível no modo ANC");
-        WindNote.Text = noise == 1 ? T("Para usar na rua") : T("Disponível no modo ANC");
+        AncNote.Text = noise == 1 ? T("Quanto do ruído de fora ele corta") : T("Disponível no modo ANC");
+        WindNote.Text = noise == 1 ? T("Corta o sopro do vento que os microfones captam") : T("Disponível no modo ANC");
         if (!_sendLevel.IsRunning) AncLevel.Value = Math.Clamp(H.AncLevel, 1, 3);
         Wind.IsOn = H.Get(Status.Wind) == 1;
         Spatial.SelectedIndex = Index(Status.Spatial, 3);
         SpatialNote.Text = H.Get(Status.Spatial) switch
         {
-            0 => T("O som acompanha sua cabeça"),
-            1 => T("A direção do som fica fixa"),
-            _ => H.Get(Status.Ldac) == 1 ? T("Ligar desliga o LDAC") : T("Som em volta da cabeça"),
+            0 => T("O som fica no lugar se você se vira"),
+            1 => T("Não reage ao movimento da cabeça"),
+            _ => H.Get(Status.Ldac) == 1 ? T("Ligar desliga o LDAC") : T("Simula som vindo de fora do headset"),
         };
         Scene.SelectedIndex = Index(Status.Scene, 3);
         Scene.IsEnabled = H.Get(Status.Spatial) is 0 or 1;
         SceneNote.Text = !Scene.IsEnabled ? T("Disponível com o áudio espacial ligado") : H.Get(Status.Scene) switch
         {
             0 => T("Mais agudo e espalhado"),
-            1 => T("Parecido com Música"),
+            1 => T("Quase igual à cena Música"),
             2 => T("Menos agudo e espalhado"),
-            _ => T("Tipo de efeito"),
+            _ => T("Muda o timbre e a abertura do som"),
         };
         Gaming.IsOn = H.Get(Status.Gaming) == 1;
         Ldac.IsOn = H.Get(Status.Ldac) == 1;
@@ -350,7 +358,24 @@ public sealed partial class MainWindow : Window
         }
         if (!_live || _frame != 0) return;
         _frame = Stopwatch.GetTimestamp();
-        CompositionTarget.Rendering += Wave;
+        Pace();
+    }
+
+    // Em foco, no limite escolhido (0 é o ritmo do monitor). Atrás de um jogo, 60 quadros bastam.
+    int FrameLimit => !_focused && S.WaveFrames is 0 or > 60 ? 60 : S.WaveFrames;
+
+    void Pace()
+    {
+        _limit = FrameLimit;
+        if (_limit == 0) CompositionTarget.Rendering += Wave;
+        else _pacer = new Pacer(DispatcherQueue, _limit, () => Wave(null, _limit));
+    }
+
+    void Unpace()
+    {
+        CompositionTarget.Rendering -= Wave;
+        _pacer?.Stop();
+        _pacer = null;
     }
 
     void Settle()
@@ -378,16 +403,21 @@ public sealed partial class MainWindow : Window
     // Ao clicar, as ondas param onde estão e escorrem até a curva.
     void Wave(object? sender, object e)
     {
-        var seconds = Stopwatch.GetElapsedTime(_frame).TotalSeconds;
-        // Em foco, no ritmo do monitor. Atrás de um jogo, 60 quadros bastam.
-        if (!_focused && seconds < 0.015) return;
-        _frame = Stopwatch.GetTimestamp();
+        var now = Stopwatch.GetTimestamp();
+        var seconds = (now - _frame) / (double)Stopwatch.Frequency;
+        _frame = now;
         seconds = Math.Min(seconds, 0.1);
-        if (_live) _wave = App.Sound.Read(seconds, S.Delay(H.Get(Status.Gaming) == 1));
+        if (_live) _wave = App.Sound.Read(seconds, S.Delay(H.Get(Status.Gaming) == 1), S.Waves, S.WaveFall);
         _mix = Math.Clamp(_mix + (_live ? seconds / 0.6 : -seconds / 0.45), 0, 1);
         Draw();
-        if (_live || _mix > 0) return;
-        CompositionTarget.Rendering -= Wave;
+        if (_live || _mix > 0)
+        {
+            if (_limit == FrameLimit) return;
+            Unpace();
+            Pace();
+            return;
+        }
+        Unpace();
         _frame = 0;
     }
 
@@ -404,17 +434,41 @@ public sealed partial class MainWindow : Window
         for (var i = 0; i < Points; i++) _drawn[i] = _shown[i] + (_wave[i] - _shown[i]) * mix;
         // Uma forma só para a linha e o preenchimento: as bordas de baixo e dos lados ficam fora do recorte.
         const double outside = 4;
-        var shape = Trace(_drawn, mix > 0, w);
+        var bars = mix > 0 && S.Waves == Waves.Bars;
+        var shape = bars ? Columns(_drawn, _shown, mix, w, h + outside) : Trace(_drawn, mix > 0, w);
+        // Nas barras as bordas da tela são vãos, e não a altura da primeira e da última.
+        double Edge(int i) => bars ? Y(_shown[i]) + (h + outside - Y(_shown[i])) * mix : Y(_drawn[i]);
         shape.StartPoint = new(-outside, h + outside);
-        shape.Segments.Insert(0, new PolyLineSegment { Points = { new(-outside, Y(_drawn[0])), new(0, Y(_drawn[0])) } });
-        shape.Segments.Add(new PolyLineSegment { Points = { new(w + outside, Y(_drawn[^1])), new(w + outside, h + outside) } });
+        shape.Segments.Insert(0, new PolyLineSegment { Points = { new(-outside, Edge(0)), new(0, Edge(0)) } });
+        shape.Segments.Add(new PolyLineSegment { Points = { new(w + outside, Edge(Points - 1)), new(w + outside, h + outside) } });
         shape.IsClosed = true;
         Curve.Data = new PathGeometry { Figures = { shape } };
         if (Plot.Clip is not { } clip || clip.Rect.Width != w || clip.Rect.Height != h) Plot.Clip = new RectangleGeometry { Rect = new(0, 0, w, h) };
         // Ao vivo só o espectro aparece: pontos, linha do zero e frequências voltam junto com a curva.
         Bands.Opacity = BandLabels.Opacity = ZeroLine.Opacity = 1 - mix;
+        Shine(w, mix);
         ZeroLine.X2 = w;
         ZeroLine.Y1 = ZeroLine.Y2 = Y(_zero);
+    }
+
+    // Os vãos entre as colunas sobem até a linha quando a curva volta.
+    static PathFigure Columns(double[] line, double[] rest, double mix, double width, double bottom)
+    {
+        const double gap = 0.14;
+        var all = new PolyLineSegment();
+        Point At(double at, double y) => new(width * at / Spectrum.Bands, y);
+        double Line(double[] of, double at) => Y(of[(int)Math.Round(at * (Points - 1) / Spectrum.Bands)]);
+        double Gap(double at) { var y = Line(rest, at); return y + (bottom - y) * mix; }
+        for (var b = 0; b < Spectrum.Bands; b++)
+        {
+            double left = b + gap, right = b + 1 - gap;
+            all.Points.Add(At(b, Gap(b)));
+            all.Points.Add(At(left, Gap(left)));
+            for (var i = 0; i <= 8; i++) all.Points.Add(At(left + (right - left) * i / 8, Line(line, left + (right - left) * i / 8)));
+            all.Points.Add(At(right, Gap(right)));
+        }
+        all.Points.Add(At(Spectrum.Bands, Gap(Spectrum.Bands)));
+        return new PathFigure { StartPoint = all.Points[0], Segments = { all } };
     }
 
     // Ao vivo a linha é refeita a cada quadro: um arco a cada dois pontos fica igual aos olhos e custa bem menos.
@@ -441,6 +495,7 @@ public sealed partial class MainWindow : Window
     // A janela acompanha a altura do conteúdo até a pessoa escolher um tamanho.
     void Page_SizeChanged(object sender, SizeChangedEventArgs e)
     {
+        PlaceWash();
         if (_userSized || Root.XamlRoot is null || e.NewSize.Height <= 0) return;
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
         var content = (int)Math.Ceiling((e.NewSize.Height + TitleBarArea.ActualHeight) * Root.XamlRoot.RasterizationScale);
@@ -452,6 +507,38 @@ public sealed partial class MainWindow : Window
     }
 
     void Stage_SizeChanged(object sender, SizeChangedEventArgs e) => Draw();
+
+    void Online_ViewChanged(object? sender, ScrollViewerViewChangedEventArgs e) => PlaceWash();
+
+    // O fundo é mais forte na base do gráfico e some no fim da página.
+    void PlaceWash()
+    {
+        if (Page.ActualHeight <= Stage.ActualHeight || Stage.ActualHeight <= 0) return;
+        _stageTop = Stage.TransformToVisual(Root).TransformPoint(new(0, 0)).Y;
+        var end = Page.TransformToVisual(Root).TransformPoint(new(0, Page.ActualHeight)).Y;
+        Wash.EndPoint = new(0, end);
+        WashPeak.Offset = Math.Clamp((_stageTop + Stage.ActualHeight) / end, 0, 1);
+        Draw();
+    }
+
+    // Cada banda acende o fundo atrás dela. Ao vivo a luz vai atrás do som com calma, para não piscar a cada batida.
+    void Shine(double width, double mix)
+    {
+        var now = Stopwatch.GetTimestamp();
+        var follow = 1 - mix * Math.Exp(-(now - _shone) / (double)Stopwatch.Frequency / 0.25);
+        _shone = now;
+        var column = width / Spectrum.Bands;
+        for (var b = 0; b < Spectrum.Bands; b++)
+        {
+            if (Glows.Children.Count <= b) Glows.Children.Add(new Glow { Height = 480 });
+            var glow = (Glow)Glows.Children[b];
+            if (glow.Width != column * 4.4) glow.Width = column * 4.4;
+            double sum = 0;
+            const int each = (Points - 1) / Spectrum.Bands;
+            for (var i = 0; i < each; i++) sum += _drawn[b * each + i];
+            glow.Show(Math.Clamp(sum / each, 0, 1), follow, (b + 0.5) * column, _stageTop + BandHeight - ThumbHalf, BandHeight - 2 * ThumbHalf);
+        }
+    }
 
     void Reflow()
     {
@@ -648,7 +735,7 @@ public sealed partial class MainWindow : Window
         RenderGames();
     }
 
-    void RenderGames() => GamesNote.Text = S.Games.Count == 0 ? T("Aplicam um perfil sozinhos ao abrir.") : string.Join(", ", S.Games.Select(g => g.Process)) + ".";
+    void RenderGames() => GamesNote.Text = S.Games.Count == 0 ? T("Mudam curva, ruído e modo jogo quando ele abre.") : string.Join(", ", S.Games.Select(g => g.Process)) + ".";
 
     void RenderMic()
     {
@@ -674,7 +761,24 @@ public sealed partial class MainWindow : Window
         if (result == ElevatedResult.Failed) Say(InfoBarSeverity.Error, T("Não foi possível mudar o microfone. Veja se o headset está conectado e tente de novo."));
     }
 
-    async void Hidden_Expanding(Expander sender, ExpanderExpandingEventArgs args) => await HiddenOptions.LoadAsync();
+    void Pin_Click(object sender, RoutedEventArgs e)
+    {
+        S.OnTop = Pin.IsChecked == true;
+        S.Save();
+        if (AppWindow.Presenter is OverlappedPresenter p) p.IsAlwaysOnTop = S.OnTop;
+    }
+
+    async void Settings_Click(object sender, RoutedEventArgs e)
+    {
+        var panel = new AppPanel { MinWidth = 440, Margin = new(0, 0, 20, 0) };
+        await new ContentDialog { XamlRoot = Root.XamlRoot, Title = T("Ajustes do app"), Content = new ScrollViewer { Content = panel, Margin = new(0, 0, -20, 0) }, CloseButtonText = T("Fechar") }.ShowAsync();
+    }
+
+    async void Sync_Asked()
+    {
+        SpectrumFlyout.Hide();
+        await SyncDialog.ShowAsync(Root.XamlRoot);
+    }
 
     public void OfferUpdate(string version)
     {

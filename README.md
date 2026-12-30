@@ -33,13 +33,13 @@ The open-source alternative to **Haylou Sound** for the Haylou S40 headset. It r
 ## What it does
 
 - **Equalizer:** 10 draggable bands, the headset's presets, named curves, compare, undo with Ctrl+Z, and `.txt` import and export
-- **Live spectrum:** drawn at your monitor's refresh rate, with adjustable Bluetooth delay. The curve appears when you touch the equalizer
+- **Live spectrum:** detailed, in 10 bands lined up with the equalizer, or as bars, with adjustable fall speed, frame rate and Bluetooth delay. The window color follows the sound. The curve appears when you touch the equalizer
 - **Media controls:** what is playing on the PC, previous, play or pause, and next
-- **Noise:** ANC with strength and wind reduction, adaptive, and transparency
+- **Noise:** ANC with strength and wind filter, adaptive, and transparency
 - **Sound:** spatial audio (dynamic or static, with Music, Running and Movie scenes), game mode, LDAC and two devices
 - **Automation:** profiles that apply when a program opens and revert when it closes, and transparency while a program uses the microphone
 - **Codec:** the codec in use, its real bitrate in AAC, and a choice between AAC and SBC
-- **Windows:** tray icon with battery and noise modes, shortcuts, low battery warning, start with Windows, headset microphone on or off
+- **Windows:** tray icon with battery and noise modes, shortcuts, low battery warning, start with Windows, headset microphone on or off, always on top
 - **Headset:** rename, find, firmware update and hidden options (experimental)
 - In English, Portuguese and Spanish, with the accent color you choose
 

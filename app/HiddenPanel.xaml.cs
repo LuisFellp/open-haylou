@@ -118,15 +118,29 @@ public sealed partial class HiddenPanel : UserControl
 
     void Function_SelectionChanged(object sender, SelectionChangedEventArgs e) => SendButton.IsEnabled = Function.SelectedIndex >= 0;
 
-    async void Send_Click(object sender, RoutedEventArgs e)
+    // Confirmação num painel preso ao botão: estas opções já ficam dentro de uma janela de diálogo.
+    void Send_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new ContentDialog
+        var send = new Button { Content = T("Enviar mesmo assim"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        var flyout = new Flyout
         {
-            XamlRoot = XamlRoot, Title = T("Mudar a função dos botões?"),
-            Content = new TextBlock { Text = T("O headset não informa a função atual, então o app não consegue voltar atrás. Isto ainda não foi testado no S40."), TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = T("Enviar mesmo assim"), CloseButtonText = T("Cancelar"), DefaultButton = ContentDialogButton.Close,
+            Content = new StackPanel
+            {
+                Width = 300, Spacing = 12,
+                Children =
+                {
+                    new TextBlock { Text = T("Mudar a função dos botões?"), Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"], TextWrapping = TextWrapping.Wrap },
+                    new TextBlock { Text = T("O headset não informa a função atual, então o app não consegue voltar atrás. Isto ainda não foi testado no S40."), TextWrapping = TextWrapping.Wrap },
+                    send,
+                },
+            },
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        send.Click += async (_, _) => { flyout.Hide(); await SendAsync(); };
+        flyout.ShowAt(SendButton);
+    }
+
+    async Task SendAsync()
+    {
         var f = Functions[Function.SelectedIndex].Code;
         // Tipo de toque, lado esquerdo e lado direito.
         var ok = await H.WriteConfigAsync(0x02, (byte)(Gesture.SelectedIndex + 1), f, f);

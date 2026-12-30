@@ -28,11 +28,11 @@ public static class Accent
     {
         var app = Application.Current.Resources;
         var color = Of(code);
-        var (h, s, _) = Hsl(color);
-        // O cobre tem tons escolhidos à mão.
+        var (h, s, l) = Hsl(color);
+        // O cobre tem tons escolhidos à mão. Uma cor já mais clara que o necessário no tema escuro (ou mais escura no claro) fica como a pessoa escolheu.
         var copper = color == Copper;
-        var onDark = copper ? Parse("#EE9B68") : Readable(h, s, 0.67, DarkPage, +0.02);
-        var onLight = copper ? Parse("#A34C1D") : Readable(h, s, 0.376, LightPage, -0.02);
+        var onDark = copper ? Parse("#EE9B68") : Readable(h, s, Math.Max(l, 0.67), DarkPage, +0.02);
+        var onLight = copper ? Parse("#A34C1D") : Readable(h, s, Math.Min(l, 0.376), LightPage, -0.02);
         app["SystemAccentColor"] = color;
         app["SystemAccentColorLight1"] = copper ? Parse("#D97B45") : FromHsl(h, s, 0.56);
         app["SystemAccentColorLight2"] = onDark;
@@ -48,6 +48,8 @@ public static class Accent
             var theme = (ResourceDictionary)app.ThemeDictionaries[key];
             theme["CopperColor"] = main;
             theme["CopperClearColor"] = Color.FromArgb(0, main.R, main.G, main.B);
+            theme["CopperMidColor"] = Color.FromArgb(0x66, main.R, main.G, main.B);
+            theme["CopperLowColor"] = Color.FromArgb(0x1C, main.R, main.G, main.B);
             ((SolidColorBrush)theme["CopperBrush"]).Color = main;
             ((SolidColorBrush)theme["OnCopperBrush"]).Color = text;
             var acrylic = (AcrylicBrush)theme["BarBrush"];

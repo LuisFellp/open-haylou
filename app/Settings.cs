@@ -56,6 +56,12 @@ public sealed class Settings
     // Curva do botão Comparar. Vazio é o som sem equalização.
     public string CompareWith { get; set; } = "";
     // Quanto o som demora para sair no headset, em ms. Estimativa até a pessoa ajustar: o Windows não informa.
+    public bool OnTop { get; set; }
+    public Waves Waves { get; set; } = Waves.Bands;
+    // 0 rápida, 1 normal, 2 lenta.
+    public int WaveFall { get; set; } = 1;
+    // 0 segue o monitor.
+    public int WaveFrames { get; set; } = 60;
     public int SpectrumDelay { get; set; } = 200;
     public int GamingDelay { get; set; } = 100;
     public bool LiveSpectrum { get; set; } = true;

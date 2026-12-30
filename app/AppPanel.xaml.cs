@@ -19,8 +19,7 @@ public sealed partial class AppPanel : UserControl
         Start.IsOn = Startup.IsOn;
         Battery.SelectedIndex = Math.Clamp(S.LowBattery / 10, 0, 3);
         for (var i = 0; i < HotKey.Actions.Length; i++) AddKey(i);
-        (Update.IsOn, Usage.IsOn, Live.IsOn, Calls.IsOn) = (S.CheckUpdates, S.ShowUsage, S.LiveSpectrum, S.CallTransparency);
-        Sync.IsEnabled = S.LiveSpectrum;
+        (Update.IsOn, Usage.IsOn, Calls.IsOn) = (S.CheckUpdates, S.ShowUsage, S.CallTransparency);
         _ready = true;
     }
 
@@ -51,14 +50,13 @@ public sealed partial class AppPanel : UserControl
         var index = AccentBox.SelectedIndex;
         await Task.Yield();
         if (index < Accent.Choices.Length) { ((App)Application.Current).SetAccent(Accent.Choices[index].Code); return; }
+        // Uma janela de diálogo não abre por cima de outra, então a cor vai num painel preso à lista.
         var picker = new ColorPicker { Color = Accent.Of(S.Accent), IsAlphaEnabled = false, IsMoreButtonVisible = false };
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot, Title = T("Cor de destaque"), Content = new ScrollViewer { Content = picker },
-            PrimaryButtonText = T("Usar esta cor"), CloseButtonText = T("Cancelar"), DefaultButton = ContentDialogButton.Primary,
-        };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary) ((App)Application.Current).SetAccent(Accent.Code(picker.Color));
-        FillAccent();
+        var use = new Button { Content = T("Usar esta cor"), HorizontalAlignment = HorizontalAlignment.Stretch, Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        var flyout = new Flyout { Content = new StackPanel { Spacing = 12, Children = { picker, use } } };
+        use.Click += (_, _) => { ((App)Application.Current).SetAccent(Accent.Code(picker.Color)); flyout.Hide(); };
+        flyout.Closed += (_, _) => FillAccent();
+        flyout.ShowAt(AccentBox);
     }
 
     async void Language_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -98,16 +96,15 @@ public sealed partial class AppPanel : UserControl
         Keys.Children.Add(row);
     }
 
-    void Log_Click(object sender, RoutedEventArgs e) => Log.Show();
+    async void Hidden_Expanding(Expander sender, ExpanderExpandingEventArgs args) => await Hidden.LoadAsync();
 
-    async void Sync_Click(object sender, RoutedEventArgs e) => await SyncDialog.ShowAsync(XamlRoot);
+    void Log_Click(object sender, RoutedEventArgs e) => Log.Show();
 
     void Switch_Toggled(object sender, RoutedEventArgs e)
     {
         if (!_ready) return;
-        (S.CheckUpdates, S.ShowUsage, S.LiveSpectrum, S.CallTransparency) = (Update.IsOn, Usage.IsOn, Live.IsOn, Calls.IsOn);
+        (S.CheckUpdates, S.ShowUsage, S.CallTransparency) = (Update.IsOn, Usage.IsOn, Calls.IsOn);
         S.Save();
-        Sync.IsEnabled = S.LiveSpectrum;
         ((App)Application.Current).RenderMain();
     }
 }

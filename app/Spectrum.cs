@@ -2,17 +2,22 @@ using System.Runtime.InteropServices;
 
 namespace S40;
 
+// Desenho do espectro: linha com cada nota, um morro por ponto do equalizador, ou as mesmas bandas em colunas.
+public enum Waves { Detailed, Bands, Bars }
+
 // Ouve o que o Windows está tocando (captura da própria saída, sem microfone) e devolve a altura de cada ponto do gráfico.
 public sealed unsafe class Spectrum
 {
     // Guarda pouco mais de um segundo, para analisar o som no instante em que ele chega ao ouvido.
     const int Kept = 65536, MaxDelay = 600;
+    public const int Bands = 10;
+    static readonly double[] Falls = [0.07, 0.16, 0.4];
 
     readonly float[] _ring = new float[Kept];
     readonly Lock _gate = new();
     // Grave precisa de uma janela longa para separar as notas; quanto mais agudo, mais curta, para acertar o instante da batida.
     readonly Analysis _long = new(4096), _middle = new(2048), _short = new(1024);
-    readonly double[] _levels;
+    readonly double[] _levels, _bands = new double[Bands];
     CancellationTokenSource? _stop;
     long _heard, _end;
     int _at, _rate = 48000;
@@ -36,6 +41,7 @@ public sealed unsafe class Spectrum
         _stop = null;
         Interlocked.Exchange(ref _heard, 0);
         Array.Clear(_levels);
+        Array.Clear(_bands);
     }
 
     void Run(CancellationToken cancel)
@@ -169,7 +175,7 @@ public sealed unsafe class Spectrum
     }
 
     // De 0 a 1 em cada ponto. Sobe na hora e desce devagar, como a pessoa espera de um medidor.
-    public double[] Read(double seconds, int delay)
+    public double[] Read(double seconds, int delay, Waves waves = Waves.Detailed, int fall = 1)
     {
         Take(_long, delay);
         Take(_middle, delay);
@@ -199,7 +205,12 @@ public sealed unsafe class Spectrum
             var v = (raw[i] - _ceiling + 48) / 48;
             raw[i] = v > 0.12 ? v : 0.12 * Math.Exp(Math.Max(v, -1) / 0.12 - 1);
         }
-        var down = 1 - Math.Exp(-seconds / 0.16);
+        var down = 1 - Math.Exp(-seconds / Falls[Math.Clamp(fall, 0, 2)]);
+        if (waves != Waves.Detailed)
+        {
+            Group(raw, down, waves);
+            return _levels;
+        }
         for (var i = 0; i < n; i++)
         {
             double sum = 0, weight = 0;
@@ -214,6 +225,30 @@ public sealed unsafe class Spectrum
             _levels[i] = level > _levels[i] ? level : _levels[i] + (level - _levels[i]) * down;
         }
         return _levels;
+    }
+
+    // Cada banda do equalizador ocupa um décimo da largura, uma oitava. A altura é o som mais forte dela.
+    void Group(double[] raw, double down, Waves waves)
+    {
+        var n = raw.Length;
+        for (var b = 0; b < Bands; b++)
+        {
+            var level = 0.0;
+            for (var i = b * (n - 1) / Bands; i <= (b + 1) * (n - 1) / Bands; i++) level = Math.Max(level, raw[i]);
+            level = Math.Min(level, 1) * 0.94;
+            _bands[b] = level > _bands[b] ? level : _bands[b] + (level - _bands[b]) * down;
+        }
+        for (var i = 0; i < n; i++)
+        {
+            var at = i * Bands / (n - 1.0);
+            var b = Math.Min((int)at, Bands - 1);
+            if (waves == Waves.Bars) { _levels[i] = _bands[b]; continue; }
+            // Do vale entre dois morros até o topo, que fica em cima do ponto do equalizador.
+            var side = at - b < 0.5 ? b - 1 : b + 1;
+            var valley = 0.55 * Math.Min(_bands[b], side is < 0 or >= Bands ? 1 : _bands[side]);
+            var t = 0.5 + 0.5 * Math.Cos(2 * Math.PI * (at - b - 0.5));
+            _levels[i] = valley + (_bands[b] - valley) * t;
+        }
     }
 
     sealed class Analysis

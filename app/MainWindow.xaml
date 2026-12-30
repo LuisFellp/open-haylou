@@ -3,6 +3,20 @@
   <Grid x:Name="Root">
     <Grid.RowDefinitions><RowDefinition Height="40" /><RowDefinition Height="*" /></Grid.RowDefinitions>
 
+    <!-- A cor do gráfico toma a janela toda: um fundo suave e, por cima, a luz de cada banda. PlaceWash acerta as alturas. -->
+    <Grid x:Name="Backdrop" Grid.RowSpan="2" IsHitTestVisible="False" Visibility="Collapsed">
+      <Rectangle Opacity="{ThemeResource WashOpacity}">
+        <Rectangle.Fill>
+          <LinearGradientBrush x:Name="Wash" MappingMode="Absolute" StartPoint="0,0" EndPoint="0,1200">
+            <GradientStop Color="{ThemeResource CopperLowColor}" Offset="0" />
+            <GradientStop x:Name="WashPeak" Color="{ThemeResource CopperColor}" Offset="0.4" />
+            <GradientStop Color="{ThemeResource CopperClearColor}" Offset="1" />
+          </LinearGradientBrush>
+        </Rectangle.Fill>
+      </Rectangle>
+      <Canvas x:Name="Glows" Opacity="{ThemeResource GlowOpacity}" />
+    </Grid>
+
     <Grid x:Name="TitleBarArea" Padding="24,0,0,0"><TextBlock Text="Haylou S40" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" /></Grid>
 
     <Grid x:Name="Offline" Grid.Row="1">
@@ -14,11 +28,11 @@
       </StackPanel>
     </Grid>
 
-    <ScrollViewer x:Name="Online" Grid.Row="1" Visibility="Collapsed">
+    <ScrollViewer x:Name="Online" ViewChanged="Online_ViewChanged" Grid.Row="1" Visibility="Collapsed">
       <StackPanel x:Name="Page" VerticalAlignment="Top" SizeChanged="Page_SizeChanged">
         <StackPanel MaxWidth="1008" Padding="24,4,24,16" Spacing="16">
           <Grid ColumnSpacing="24">
-            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <Button x:Name="RenameButton" Background="Transparent" BorderThickness="0" Padding="8,0" Margin="-8,0,0,0" HorizontalAlignment="Left" ToolTipService.ToolTip="{local:Tr Key='Renomear'}" Click="Rename_Click">
               <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -27,6 +41,10 @@
               </Grid>
             </Button>
             <TextBlock x:Name="BatteryText" Grid.Column="1" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Normal" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="-8,0,0,0" VerticalAlignment="Center">
+              <ToggleButton x:Name="Pin" Width="40" Height="40" Padding="0" ToolTipService.ToolTip="{local:Tr Key='Sempre no topo'}" AutomationProperties.Name="{local:Tr Key='Sempre no topo'}" Click="Pin_Click"><FontIcon Glyph="&#xE718;" FontSize="16" /></ToggleButton>
+              <Button x:Name="SettingsButton" Width="40" Height="40" Padding="0" ToolTipService.ToolTip="{local:Tr Key='Ajustes do app'}" AutomationProperties.Name="{local:Tr Key='Ajustes do app'}" Click="Settings_Click"><FontIcon Glyph="&#xE713;" FontSize="16" /></Button>
+            </StackPanel>
           </Grid>
           <InfoBar x:Name="Notice" IsOpen="False" />
           <Grid x:Name="EqHead" ColumnSpacing="24">
@@ -37,6 +55,10 @@
               <TextBlock x:Name="StageNote" Style="{StaticResource Hint}" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel x:Name="EqTools" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Button x:Name="SpectrumButton" Width="40" Padding="0" VerticalAlignment="Stretch" ToolTipService.ToolTip="{local:Tr Key='Ajustes do espectro'}" AutomationProperties.Name="{local:Tr Key='Ajustes do espectro'}">
+                <FontIcon Glyph="&#xE9D9;" FontSize="16" />
+                <Button.Flyout><Flyout x:Name="SpectrumFlyout" Placement="BottomEdgeAlignedRight"><local:SpectrumPanel SyncAsked="Sync_Asked" /></Flyout></Button.Flyout>
+              </Button>
               <ToggleButton x:Name="Compare" Content="{local:Tr Key='Comparar'}" Click="Compare_Click" />
               <DropDownButton x:Name="CurveMenu" Content="{local:Tr Key='Curva'}">
                 <DropDownButton.Flyout>
@@ -99,8 +121,8 @@
               </Grid>
               <Grid Style="{StaticResource Row}" BorderThickness="0">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Reduzir vento'}" TextWrapping="Wrap" /><TextBlock x:Name="WindNote" Text="{local:Tr Key='Disponível no modo ANC'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-                <ToggleSwitch x:Name="Wind" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Reduzir vento'}" Toggled="Wind_Toggled" />
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Filtro de vento'}" TextWrapping="Wrap" /><TextBlock x:Name="WindNote" Text="{local:Tr Key='Disponível no modo ANC'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ToggleSwitch x:Name="Wind" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Filtro de vento'}" Toggled="Wind_Toggled" />
               </Grid>
               </StackPanel>
             </StackPanel>
@@ -118,12 +140,12 @@
               </Grid>
               <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Modo jogo'}" TextWrapping="Wrap" /><TextBlock Text="{local:Tr Key='Menos atraso no som'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Modo jogo'}" TextWrapping="Wrap" /><TextBlock Text="{local:Tr Key='Reduz o atraso do som em relação à imagem'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
                 <ToggleSwitch x:Name="Gaming" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Modo jogo'}" Toggled="Gaming_Toggled" />
               </Grid>
               <Grid Style="{StaticResource Row}" BorderThickness="0">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Programas'}" TextWrapping="Wrap" /><TextBlock x:Name="GamesNote" Text="{local:Tr Key='Aplicam um perfil sozinhos ao abrir.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Perfis por programa'}" TextWrapping="Wrap" /><TextBlock x:Name="GamesNote" Text="{local:Tr Key='Mudam curva, ruído e modo jogo quando ele abre.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
                 <Button Grid.Column="1" Content="{local:Tr Key='Escolher'}" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Escolher programas'}" Click="Games_Click" />
               </Grid>
             </StackPanel>
@@ -136,7 +158,7 @@
               </Grid>
               <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="LDAC" TextWrapping="Wrap" /><TextBlock Text="{local:Tr Key='Só no headset: o driver do Windows não envia LDAC.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="LDAC" TextWrapping="Wrap" /><TextBlock Text="{local:Tr Key='O driver do Windows não envia LDAC: sem efeito neste PC.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
                 <ToggleSwitch x:Name="Ldac" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="LDAC" Toggled="Ldac_Toggled" />
               </Grid>
               <Grid Style="{StaticResource Row}" BorderThickness="0">
@@ -153,17 +175,17 @@
               <TextBlock Text="{local:Tr Key='Headset'}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
               <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Dois aparelhos'}" TextWrapping="Wrap" /><TextBlock Text="{local:Tr Key='PC e celular juntos. Desliga o LDAC.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Dois aparelhos'}" TextWrapping="Wrap" /><TextBlock Text="{local:Tr Key='Conecta PC e celular ao mesmo tempo. Desliga o LDAC.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
                 <ToggleSwitch x:Name="Multipoint" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Dois aparelhos'}" Toggled="Multipoint_Toggled" />
               </Grid>
               <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Encontrar'}" TextWrapping="Wrap" /><TextBlock Text="{local:Tr Key='Toca um bipe que vai ficando alto.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Encontrar'}" TextWrapping="Wrap" /><TextBlock Text="{local:Tr Key='Toca um bipe no headset, cada vez mais alto.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
                 <ToggleButton x:Name="Find" Grid.Column="1" Content="{local:Tr Key='Tocar bipe'}" VerticalAlignment="Center" Click="Find_Click" />
               </Grid>
               <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Microfone do headset'}" TextWrapping="Wrap" /><TextBlock x:Name="MicNote" Text="{local:Tr Key='Desligar evita o som de chamada. Pede administrador.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Microfone do headset'}" TextWrapping="Wrap" /><TextBlock x:Name="MicNote" Text="{local:Tr Key='Ligado, chamadas pioram a qualidade do som. Pede admin.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
                 <ToggleSwitch x:Name="Mic" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Microfone do headset'}" Toggled="Mic_Toggled" />
               </Grid>
               <Grid Style="{StaticResource Row}" BorderThickness="0">
@@ -173,10 +195,6 @@
               </Grid>
             </StackPanel>
         </Grid>
-        <StackPanel MaxWidth="1008" Padding="24,0,24,24" Spacing="8">
-          <Expander Header="{local:Tr Key='Ajustes do app'}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"><local:AppPanel /></Expander>
-          <Expander Header="{local:Tr Key='Opções ocultas (experimental)'}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Expanding="Hidden_Expanding"><local:HiddenPanel x:Name="HiddenOptions" /></Expander>
-        </StackPanel>
       </StackPanel>
     </ScrollViewer>
   </Grid>

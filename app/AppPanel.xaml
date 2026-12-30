@@ -1,20 +1,33 @@
 <UserControl x:Class="S40.AppPanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:S40">
   <StackPanel>
+    <TextBlock Text="{local:Tr Key='Aparência'}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
     <Grid Style="{StaticResource Row}">
       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
       <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Idioma'}" /><TextBlock Text="{local:Tr Key='Trocar reabre o app.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
       <ComboBox x:Name="Language" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Idioma'}" SelectionChanged="Language_SelectionChanged" />
     </Grid>
-    <Grid Style="{StaticResource Row}">
+    <Grid Style="{StaticResource Row}" BorderThickness="0">
       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
       <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Cor de destaque'}" /><TextBlock Text="{local:Tr Key='O tom se ajusta para o texto continuar legível.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
       <ComboBox x:Name="AccentBox" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Cor de destaque'}" SelectionChanged="Accent_SelectionChanged" />
     </Grid>
+    <TextBlock Text="{local:Tr Key='No Windows'}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,24,0,4" />
     <Grid Style="{StaticResource Row}">
       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
       <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Abrir com o Windows'}" /><TextBlock Text="{local:Tr Key='Começa na bandeja, sem mostrar a janela.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
       <ToggleSwitch x:Name="Start" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Abrir com o Windows'}" Toggled="Start_Toggled" />
     </Grid>
+    <Grid Style="{StaticResource Row}">
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Avisar de versão nova'}" /><TextBlock Text="{local:Tr Key='Consulta o GitHub uma vez por dia.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+      <ToggleSwitch x:Name="Update" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Avisar de versão nova'}" Toggled="Switch_Toggled" />
+    </Grid>
+    <Grid Style="{StaticResource Row}" BorderThickness="0">
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Registro do app'}" /><TextBlock Text="{local:Tr Key='O que o app fez e o que deu errado. Fica só neste PC.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+      <Button Grid.Column="1" Content="{local:Tr Key='Abrir a pasta'}" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Abrir a pasta do registro'}" Click="Log_Click" />
+    </Grid>
+    <TextBlock Text="{local:Tr Key='No headset'}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,24,0,4" />
     <Grid Style="{StaticResource Row}">
       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
       <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Aviso de bateria'}" /><TextBlock Text="{local:Tr Key='Notificação do Windows quando a carga cair.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
@@ -27,31 +40,13 @@
       <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Tempo de uso'}" /><TextBlock Text="{local:Tr Key='Conta as horas neste PC desde a última carga que o app viu.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
       <ToggleSwitch x:Name="Usage" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Tempo de uso'}" Toggled="Switch_Toggled" />
     </Grid>
-    <Grid Style="{StaticResource Row}">
-      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Espectro ao vivo'}" /><TextBlock Text="{local:Tr Key='O gráfico mostra o som do PC. A curva aparece ao mexer no equalizador.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-      <ToggleSwitch x:Name="Live" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Espectro ao vivo'}" Toggled="Switch_Toggled" />
-    </Grid>
-    <Grid Style="{StaticResource Row}">
+    <Grid Style="{StaticResource Row}" BorderThickness="0">
       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
       <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Transparência em chamadas'}" /><TextBlock Text="{local:Tr Key='Liga enquanto um programa usa o microfone. Depois volta ao modo anterior.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
       <ToggleSwitch x:Name="Calls" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Transparência em chamadas'}" Toggled="Switch_Toggled" />
     </Grid>
-    <Grid Style="{StaticResource Row}">
-      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Atraso do espectro'}" /><TextBlock Text="{local:Tr Key='O Bluetooth atrasa o som. Acerte para as ondas baterem com o que você ouve.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-      <Button x:Name="Sync" Grid.Column="1" Content="{local:Tr Key='Ajustar'}" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Ajustar o atraso do espectro'}" Click="Sync_Click" />
-    </Grid>
+    <TextBlock Text="{local:Tr Key='Atalhos de teclado'}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,24,0,4" />
     <StackPanel x:Name="Keys" />
-    <Grid Style="{StaticResource Row}">
-      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Avisar de versão nova'}" /><TextBlock Text="{local:Tr Key='Consulta o GitHub uma vez por dia.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-      <ToggleSwitch x:Name="Update" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Avisar de versão nova'}" Toggled="Switch_Toggled" />
-    </Grid>
-    <Grid Style="{StaticResource Row}" BorderThickness="0">
-      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Registro do app'}" /><TextBlock Text="{local:Tr Key='O que o app fez e o que deu errado. Fica só neste PC.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-      <Button Grid.Column="1" Content="{local:Tr Key='Abrir a pasta'}" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Abrir a pasta do registro'}" Click="Log_Click" />
-    </Grid>
+    <Expander Header="{local:Tr Key='Opções ocultas (experimental)'}" Margin="0,24,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Expanding="Hidden_Expanding"><local:HiddenPanel x:Name="Hidden" /></Expander>
   </StackPanel>
 </UserControl>
