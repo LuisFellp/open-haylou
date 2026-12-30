@@ -1,0 +1,8 @@
+# Só entra o que é nosso: APK, código descompilado e firmware são da Haylou.
+/*
+!/.gitignore
+!/README.md
+!/app/
+!/docs/
+bin/
+obj/
