@@ -17,7 +17,7 @@ public static class FirmwareDialog
         Add(T("Este app não é da Haylou e a atualização por ele ainda não foi testada em um headset real."));
         return await new ContentDialog
         {
-            XamlRoot = root, Title = T("Atualizar para a versão {0}?", offer.Version), Content = text,
+            RequestedTheme = Look.Element, XamlRoot = root, Title = T("Atualizar para a versão {0}?", offer.Version), Content = text,
             PrimaryButtonText = T("Atualizar headset"), CloseButtonText = T("Agora não"), DefaultButton = ContentDialogButton.Close,
         }.ShowAsync() == ContentDialogResult.Primary;
     }
@@ -31,7 +31,7 @@ public static class FirmwareDialog
         AutomationProperties.SetName(bar, T("Progresso da atualização"));
         var dialog = new ContentDialog
         {
-            XamlRoot = root, Title = T("Atualizando o headset"), CloseButtonText = T("Cancelar"),
+            RequestedTheme = Look.Element, XamlRoot = root, Title = T("Atualizando o headset"), CloseButtonText = T("Cancelar"),
             Content = new StackPanel { Spacing = 16, MinWidth = 360, Children = { note, bar } },
         };
         var done = false;

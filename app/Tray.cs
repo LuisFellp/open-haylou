@@ -28,6 +28,8 @@ public sealed class Tray : IDisposable
 
     public void RefreshColors() => _window.RefreshColors();
 
+    public void Dress() => _window.Dress();
+
     public void Notify(string title, string text) => _icon.ShowBalloonTip(10_000, title, text, Forms.ToolTipIcon.None);
 
     public void Render()
@@ -35,7 +37,7 @@ public sealed class Tray : IDisposable
         _window.Render();
         var h = App.Headset;
         var battery = h.State == LinkState.Connected ? h.Battery : -1;
-        _icon.Text = battery >= 0 ? $"{h.Name}: {battery}%" : T("Haylou S40: desconectado");
+        _icon.Text = battery >= 0 ? $"{h.Name}: {battery}%" : T("Open Haylou: desconectado");
         if (battery == _shown) return;
         _shown = battery;
         var old = _icon.Icon;

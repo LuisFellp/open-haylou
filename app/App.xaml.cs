@@ -67,6 +67,14 @@ public partial class App : Application
         _tray!.RefreshColors();
     }
 
+    public void SetTheme(Theme theme)
+    {
+        Settings.Theme = theme;
+        Settings.Save();
+        _main!.Dress();
+        _tray!.Dress();
+    }
+
     public static bool UseKey(int action) => _key!.Use(action, Settings.GetKey(action));
 
     public static void ProfilesChanged() => _games?.Forget();

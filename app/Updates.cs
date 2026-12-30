@@ -4,8 +4,8 @@ namespace S40;
 
 public static class Updates
 {
-    public const string Page = "https://github.com/LuisFellp/haylou-s40-windows/releases/latest";
-    const string Api = "https://api.github.com/repos/LuisFellp/haylou-s40-windows/releases/latest";
+    public const string Page = "https://github.com/LuisFellp/open-haylou/releases/latest";
+    const string Api = "https://api.github.com/repos/LuisFellp/open-haylou/releases/latest";
 
     // Devolve a versão nova, ou nulo se não há. No máximo uma consulta por dia.
     public static async Task<string?> CheckAsync()

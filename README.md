@@ -1,6 +1,8 @@
 **English** | [Português](README.pt-BR.md) | [Español](README.es.md)
 
-# Haylou S40 for Windows
+# Open Haylou
+
+**For the Haylou S40, on Windows.** Independent project, not made or endorsed by Haylou.
 
 The open-source alternative to **Haylou Sound** for the Haylou S40 headset. It runs natively on Windows 11 and talks to the headset over Bluetooth: no phone, no emulator, no account.
 
@@ -10,7 +12,7 @@ The open-source alternative to **Haylou Sound** for the Haylou S40 headset. It r
 
 ## Why use it instead of Haylou Sound
 
-| | Haylou S40 for Windows | Haylou Sound |
+| | Open Haylou | Haylou Sound |
 |---|---|---|
 | Runs on | Windows 11, native | Android and iOS |
 | Account | None | Haylou account, or guest mode |
@@ -41,7 +43,7 @@ The open-source alternative to **Haylou Sound** for the Haylou S40 headset. It r
 - **Codec:** the codec in use, its real bitrate in AAC, and a choice between AAC and SBC
 - **Windows:** tray icon with battery and noise modes, shortcuts, low battery warning, start with Windows, headset microphone on or off, always on top
 - **Headset:** rename, find, firmware update and hidden options (experimental)
-- In English, Portuguese and Spanish, with the accent color you choose
+- In English, Portuguese and Spanish, with a light, dark or black (OLED) theme and the accent color you choose
 
 ## Install
 
@@ -75,6 +77,7 @@ Everything else works without it: equalizer, noise, spatial audio, spectrum, med
 - **Headset microphone:** when a program uses it, Bluetooth switches to call mode and the sound gets worse. Turning it off avoids that.
 - **Hidden options:** they exist in the original app's code, but we don't know how they work on the S40 yet. The app can't undo the button function.
 - **Presets:** the headset doesn't report their curves, so the drawing is only illustrative.
+- **Settings folder:** the app used to be called Haylou S40, so the program is still `S40.exe` and your settings stay in `%LOCALAPPDATA%\HaylouS40`.
 - **Privacy:** the spectrum uses the PC's sound output, not the microphone, and nothing is recorded or sent. The app goes online only to check GitHub for a new version once a day (you can turn it off) and Haylou's server when you look for a firmware update.
 - **Firmware update:** the file comes from Haylou's server and is only written after you confirm. It has been tested **only with a simulated headset**. If you'd rather not risk it, use Haylou Sound on your phone.
 
@@ -92,6 +95,6 @@ The headset protocol is documented in [docs/protocolo.md](docs/protocolo.md) (in
 
 ## License
 
-[GPL-3.0](LICENSE): you can use, study, change and share it, and modified versions you distribute must stay open under the same license. As an additional permission under section 7, you may combine and distribute it with the Microsoft .NET runtime and the Windows App SDK.
+[GPL-3.0](LICENSE): you can use, study, change and share it, and modified versions you distribute must stay open under the same license. As an additional permission under section 7, you may combine and distribute it with the Microsoft .NET runtime, the Windows App SDK and Win2D.
 
 Independent project, not affiliated with or endorsed by Haylou. Haylou and Haylou Sound are names of their respective owners.

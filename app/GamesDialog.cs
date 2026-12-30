@@ -109,7 +109,7 @@ public static class GamesDialog
         Fill(null);
         await new ContentDialog
         {
-            XamlRoot = root, Title = T("Programas"), CloseButtonText = T("Fechar"),
+            RequestedTheme = Look.Element, XamlRoot = root, Title = T("Programas"), CloseButtonText = T("Fechar"),
             Content = new ScrollViewer
             {
                 Content = new StackPanel

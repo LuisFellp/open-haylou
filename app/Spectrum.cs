@@ -18,12 +18,24 @@ public sealed unsafe class Spectrum
     // Grave precisa de uma janela longa para separar as notas; quanto mais agudo, mais curta, para acertar o instante da batida.
     readonly Analysis _long = new(4096), _middle = new(2048), _short = new(1024);
     readonly double[] _levels, _bands = new double[Bands];
+    // Contas que só dependem da posição do ponto: onde a faixa dele começa e acaba, e quanto cada janela de análise pesa.
+    readonly double[] _from, _to, _part;
+    static readonly double[] Near = [.. Enumerable.Range(-5, 11).Select(d => Math.Exp(-d * d / 3.0))];
     CancellationTokenSource? _stop;
     long _heard, _end;
     int _at, _rate = 48000;
     double _ceiling = -30;
 
-    public Spectrum(int points) => _levels = new double[points];
+    public Spectrum(int points)
+    {
+        (_levels, _from, _to, _part) = (new double[points], new double[points], new double[points], new double[points]);
+        for (var i = 0; i < points; i++)
+        {
+            (_from[i], _to[i]) = (Eq.FrequencyAt((i - 1.5) / (points - 1.0)), Eq.FrequencyAt((i + 1.5) / (points - 1.0)));
+            // 0 é só a longa (até 200 Hz), 1 a do meio (600 Hz), 2 só a curta (de 1,8 kHz em diante).
+            _part[i] = Math.Clamp(Math.Log(Eq.FrequencyAt(i / (points - 1.0)) / 200, 3), 0, 2);
+        }
+    }
 
     public bool Playing => _stop is not null && Environment.TickCount64 - Interlocked.Read(ref _heard) < 2500;
 
@@ -187,9 +199,7 @@ public sealed unsafe class Spectrum
         var raw = new double[n];
         for (var i = 0; i < n; i++)
         {
-            double from = Eq.FrequencyAt((i - 1.5) / (n - 1.0)), to = Eq.FrequencyAt((i + 1.5) / (n - 1.0));
-            // 0 é só a longa (até 200 Hz), 1 a do meio (600 Hz), 2 só a curta (de 1,8 kHz em diante).
-            var part = Math.Clamp(Math.Log(Eq.FrequencyAt(i / (n - 1.0)) / 200, 3), 0, 2);
+            var (from, to, part) = (_from[i], _to[i], _part[i]);
             var power = part < 1
                 ? _long.Between(from, to, _rate) * (1 - part) + _middle.Between(from, to, _rate) * part
                 : _middle.Between(from, to, _rate) * (2 - part) + _short.Between(from, to, _rate) * (part - 1);
@@ -217,7 +227,7 @@ public sealed unsafe class Spectrum
             for (var d = -5; d <= 5; d++)
             {
                 if (i + d < 0 || i + d >= n) continue;
-                var w = Math.Exp(-d * d / 3.0);
+                var w = Near[d + 5];
                 sum += raw[i + d] * w;
                 weight += w;
             }
@@ -255,14 +265,17 @@ public sealed unsafe class Spectrum
     {
         public readonly int Size;
         public readonly double[] Re, Im, Window;
+        readonly double[] _cos, _sin;
 
         public Analysis(int size)
         {
             (Size, Re, Im, Window) = (size, new double[size], new double[size], new double[size]);
             for (var i = 0; i < size; i++) Window[i] = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (size - 1));
+            _cos = [.. Enumerable.Range(0, size / 2).Select(i => Math.Cos(-2 * Math.PI * i / size))];
+            _sin = [.. Enumerable.Range(0, size / 2).Select(i => Math.Sin(-2 * Math.PI * i / size))];
         }
 
-        public void Run() => Transform(Re, Im);
+        public void Run() => Transform(Re, Im, _cos, _sin);
 
         // Maior energia entre duas frequências. No grave cada ponto é mais estreito que uma linha da análise: interpolar evita degraus.
         public double Between(double from, double to, int rate)
@@ -284,7 +297,7 @@ public sealed unsafe class Spectrum
         double Power(int k) => (Re[k] * Re[k] + Im[k] * Im[k]) * 16 / ((double)Size * Size);
     }
 
-    public static void Transform(double[] re, double[] im)
+    static void Transform(double[] re, double[] im, double[] cos, double[] sin)
     {
         var n = re.Length;
         for (int i = 1, j = 0; i < n; i++)
@@ -296,13 +309,14 @@ public sealed unsafe class Spectrum
         }
         for (var len = 2; len <= n; len <<= 1)
         {
-            var angle = -2 * Math.PI / len;
-            for (var k = 0; k < len / 2; k++)
+            int half = len / 2, step = n / len;
+            // Bloco a bloco, a memória é lida em sequência.
+            for (var start = 0; start < n; start += len)
             {
-                double c = Math.Cos(angle * k), s = Math.Sin(angle * k);
-                for (var i = k; i < n; i += len)
+                for (var k = 0; k < half; k++)
                 {
-                    var m = i + len / 2;
+                    int i = start + k, m = i + half;
+                    double c = cos[k * step], s = sin[k * step];
                     double x = re[m] * c - im[m] * s, y = re[m] * s + im[m] * c;
                     (re[m], im[m]) = (re[i] - x, im[i] - y);
                     (re[i], im[i]) = (re[i] + x, im[i] + y);

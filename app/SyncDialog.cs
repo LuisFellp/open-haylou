@@ -36,7 +36,7 @@ public static class SyncDialog
         {
             await new ContentDialog
             {
-                XamlRoot = root, Title = T("Sincronizar o espectro"), CloseButtonText = T("Fechar"),
+                RequestedTheme = Look.Element, XamlRoot = root, Title = T("Sincronizar o espectro"), CloseButtonText = T("Fechar"),
                 Content = new StackPanel
                 {
                     Spacing = 16, MinWidth = 380,

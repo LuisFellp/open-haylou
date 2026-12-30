@@ -20,6 +20,7 @@ public sealed partial class TrayWindow : Window
         p.IsAlwaysOnTop = true;
         AppWindow.SetPresenter(p);
         AppWindow.IsShownInSwitchers = false;
+        Dress();
         Activated += (_, e) =>
         {
             if (e.WindowActivationState != WindowActivationState.Deactivated) return;
@@ -30,6 +31,8 @@ public sealed partial class TrayWindow : Window
     }
 
     public void RefreshColors() => Accent.Refresh(Root);
+
+    public void Dress() => Look.Dress(this, Root);
 
     public void Toggle()
     {

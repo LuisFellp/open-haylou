@@ -6,6 +6,11 @@
       <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Idioma'}" /><TextBlock Text="{local:Tr Key='Trocar reabre o app.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
       <ComboBox x:Name="Language" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Idioma'}" SelectionChanged="Language_SelectionChanged" />
     </Grid>
+    <Grid Style="{StaticResource Row}">
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Tema'}" /><TextBlock Text="{local:Tr Key='O preto apaga os pixels do fundo em telas OLED.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+      <ComboBox x:Name="ThemeBox" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Tema'}" SelectionChanged="Theme_SelectionChanged" />
+    </Grid>
     <Grid Style="{StaticResource Row}" BorderThickness="0">
       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
       <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Cor de destaque'}" /><TextBlock Text="{local:Tr Key='O tom se ajusta para o texto continuar legível.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>

@@ -15,6 +15,8 @@ public sealed partial class AppPanel : UserControl
         InitializeComponent();
         Language.ItemsSource = Lang.Choices.Select(c => T(c.Name)).ToArray();
         Language.SelectedIndex = Math.Max(0, Array.FindIndex(Lang.Choices, c => c.Code == S.Language));
+        ThemeBox.ItemsSource = Look.Names.Select(n => T(n)).ToArray();
+        ThemeBox.SelectedIndex = (int)S.Theme;
         FillAccent();
         Start.IsOn = Startup.IsOn;
         Battery.SelectedIndex = Math.Clamp(S.LowBattery / 10, 0, 3);
@@ -42,6 +44,14 @@ public sealed partial class AppPanel : UserControl
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(item, name);
             return item;
         }
+    }
+
+    async void Theme_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_ready || ThemeBox.SelectedIndex < 0) return;
+        var theme = (Theme)ThemeBox.SelectedIndex;
+        await Task.Yield();
+        ((App)Application.Current).SetTheme(theme);
     }
 
     async void Accent_SelectionChanged(object sender, SelectionChangedEventArgs e)

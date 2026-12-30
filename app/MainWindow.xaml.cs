@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Dispatching;
@@ -16,7 +17,7 @@ public sealed partial class MainWindow : Window
 {
     public const int Points = 161;
     // O centro do botão do slider não chega à borda: sobra metade do botão de cada lado.
-    const double BandHeight = 240, ThumbHalf = 10;
+    const double BandHeight = 240, ThumbHalf = 6;
 
     static Settings S => App.Settings;
     readonly Slider[] _bands = new Slider[10];
@@ -35,6 +36,8 @@ public sealed partial class MainWindow : Window
     readonly DispatcherQueueTimer _watch;
     double[] _wave = new double[Points];
     readonly double[] _drawn = new double[Points];
+    Outline? _outline;
+    double _placed = -1, _placedWidth, _placedZero;
     double _mix;
     long _touched, _frame, _shone;
     double _stageTop;
@@ -55,7 +58,7 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBarArea);
-        AppWindow.TitleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
+        Dress();
 
         var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
@@ -71,7 +74,7 @@ public sealed partial class MainWindow : Window
         AppWindow.Closing += (_, e) => { e.Cancel = true; AppWindow.Hide(); };
         Root.SizeChanged += (_, _) => Reflow();
         // O degradê das luzes não relê a cor sozinho: elas são refeitas no próximo desenho.
-        Root.ActualThemeChanged += (_, _) => { Glows.Children.Clear(); Draw(); };
+        Root.ActualThemeChanged += (_, _) => { Glows.Children.Clear(); _outline?.Paint(Ink()); Draw(); };
 #if TEMA_CLARO
         Root.RequestedTheme = ElementTheme.Light;
 #endif
@@ -356,7 +359,14 @@ public sealed partial class MainWindow : Window
             _live = !_live;
             ShowNote();
         }
-        if (!_live || _frame != 0) return;
+        // Atrás de um jogo ou de outra janela cheia ninguém vê o gráfico: ele para, e continua de onde estava quando reaparece.
+        if (Cover.Hides(AppWindow))
+        {
+            if (_frame != 0) Unpace();
+            _frame = 0;
+            return;
+        }
+        if ((!_live && _mix == 0) || _frame != 0) return;
         _frame = Stopwatch.GetTimestamp();
         Pace();
     }
@@ -432,64 +442,63 @@ public sealed partial class MainWindow : Window
         if (w <= 0) return;
         var mix = _mix * _mix * (3 - 2 * _mix);
         for (var i = 0; i < Points; i++) _drawn[i] = _shown[i] + (_wave[i] - _shown[i]) * mix;
-        // Uma forma só para a linha e o preenchimento: as bordas de baixo e dos lados ficam fora do recorte.
-        const double outside = 4;
-        var bars = mix > 0 && S.Waves == Waves.Bars;
-        var shape = bars ? Columns(_drawn, _shown, mix, w, h + outside) : Trace(_drawn, mix > 0, w);
-        // Nas barras as bordas da tela são vãos, e não a altura da primeira e da última.
-        double Edge(int i) => bars ? Y(_shown[i]) + (h + outside - Y(_shown[i])) * mix : Y(_drawn[i]);
-        shape.StartPoint = new(-outside, h + outside);
-        shape.Segments.Insert(0, new PolyLineSegment { Points = { new(-outside, Edge(0)), new(0, Edge(0)) } });
-        shape.Segments.Add(new PolyLineSegment { Points = { new(w + outside, Edge(Points - 1)), new(w + outside, h + outside) } });
-        shape.IsClosed = true;
-        Curve.Data = new PathGeometry { Figures = { shape } };
+        if (_outline is null) (_outline = new(Plot)).Paint(Ink());
+        _outline.Show(mix > 0 && S.Waves == Waves.Bars ? Columns(_drawn, _shown, mix, w, h) : Trace(_drawn, w, h), w, h);
         if (Plot.Clip is not { } clip || clip.Rect.Width != w || clip.Rect.Height != h) Plot.Clip = new RectangleGeometry { Rect = new(0, 0, w, h) };
-        // Ao vivo só o espectro aparece: pontos, linha do zero e frequências voltam junto com a curva.
-        Bands.Opacity = BandLabels.Opacity = ZeroLine.Opacity = 1 - mix;
         Shine(w, mix);
+        // Ao vivo só o espectro aparece: pontos, linha do zero e frequências voltam junto com a curva.
+        if (_placed == mix && _placedWidth == w && _placedZero == _zero) return;
+        (_placed, _placedWidth, _placedZero) = (mix, w, _zero);
+        Bands.Opacity = BandLabels.Opacity = ZeroLine.Opacity = 1 - mix;
         ZeroLine.X2 = w;
         ZeroLine.Y1 = ZeroLine.Y2 = Y(_zero);
     }
 
-    // Os vãos entre as colunas sobem até a linha quando a curva volta.
-    static PathFigure Columns(double[] line, double[] rest, double mix, double width, double bottom)
+    Windows.UI.Color Ink() => ((SolidColorBrush)InkSource.Fill).Color;
+
+    // Uma forma só para a linha e o preenchimento: as bordas de baixo e dos lados ficam fora do recorte.
+    static Vector2[] Close(List<Vector2> line, double width, double height)
     {
+        const float outside = 4;
+        float right = (float)width + outside, bottom = (float)height + outside;
+        line.InsertRange(0, [new(-outside, bottom), new(-outside, line[0].Y)]);
+        line.AddRange([new(right, line[^1].Y), new(right, bottom)]);
+        return [.. line];
+    }
+
+    // Os vãos entre as colunas sobem até a linha quando a curva volta.
+    static Vector2[] Columns(double[] line, double[] rest, double mix, double width, double height)
+    {
+        var bottom = height + 4;
         const double gap = 0.14;
-        var all = new PolyLineSegment();
-        Point At(double at, double y) => new(width * at / Spectrum.Bands, y);
+        List<Vector2> all = [];
+        Vector2 At(double at, double y) => new((float)(width * at / Spectrum.Bands), (float)y);
         double Line(double[] of, double at) => Y(of[(int)Math.Round(at * (Points - 1) / Spectrum.Bands)]);
         double Gap(double at) { var y = Line(rest, at); return y + (bottom - y) * mix; }
         for (var b = 0; b < Spectrum.Bands; b++)
         {
             double left = b + gap, right = b + 1 - gap;
-            all.Points.Add(At(b, Gap(b)));
-            all.Points.Add(At(left, Gap(left)));
-            for (var i = 0; i <= 8; i++) all.Points.Add(At(left + (right - left) * i / 8, Line(line, left + (right - left) * i / 8)));
-            all.Points.Add(At(right, Gap(right)));
+            all.Add(At(b, Gap(b)));
+            all.Add(At(left, Gap(left)));
+            for (var i = 0; i <= 8; i++) all.Add(At(left + (right - left) * i / 8, Line(line, left + (right - left) * i / 8)));
+            all.Add(At(right, Gap(right)));
         }
-        all.Points.Add(At(Spectrum.Bands, Gap(Spectrum.Bands)));
-        return new PathFigure { StartPoint = all.Points[0], Segments = { all } };
+        all.Add(At(Spectrum.Bands, Gap(Spectrum.Bands)));
+        return Close(all, width, height);
     }
 
-    // Ao vivo a linha é refeita a cada quadro: um arco a cada dois pontos fica igual aos olhos e custa bem menos.
-    static PathFigure Trace(double[] line, bool arcs, double width)
+    // Um arco por ponto, já dividido em retas de poucos pixels: a forma inteira vai para o Windows numa chamada só.
+    static Vector2[] Trace(double[] line, double width, double height)
     {
-        Point At(int i) => new(width * i / (Points - 1), Y(line[i]));
-        if (!arcs)
+        Vector2 At(int i) => new((float)(width * i / (Points - 1)), (float)Y(line[i]));
+        var cuts = width > 1300 ? 4 : 2;
+        List<Vector2> all = new(Points * cuts + 8) { At(0) };
+        for (var i = 1; i < Points - 1; i++)
         {
-            var all = new PolyLineSegment();
-            for (var i = 0; i < Points; i++) all.Points.Add(At(i));
-            return new PathFigure { StartPoint = At(0), Segments = { all } };
+            Vector2 a = i == 1 ? At(0) : (At(i - 1) + At(i)) / 2, b = At(i), c = i == Points - 2 ? At(i + 1) : (b + At(i + 1)) / 2;
+            for (var k = 1; k <= cuts; k++) all.Add(Vector2.Lerp(Vector2.Lerp(a, b, (float)k / cuts), Vector2.Lerp(b, c, (float)k / cuts), (float)k / cuts));
         }
-        const int step = 2;
-        var curve = new PolyQuadraticBezierSegment();
-        for (var i = step; i < Points - 1; i += step)
-        {
-            Point a = At(i), b = At(i + step);
-            curve.Points.Add(a);
-            curve.Points.Add(i + step == Points - 1 ? b : new((a.X + b.X) / 2, (a.Y + b.Y) / 2));
-        }
-        return new PathFigure { StartPoint = At(0), Segments = { curve } };
+        return Close(all, width, height);
     }
 
     // A janela acompanha a altura do conteúdo até a pessoa escolher um tamanho.
@@ -525,6 +534,8 @@ public sealed partial class MainWindow : Window
     void Shine(double width, double mix)
     {
         var now = Stopwatch.GetTimestamp();
+        // Ela anda devagar: ao vivo, 30 vezes por segundo bastam em qualquer monitor.
+        if (mix == 1 && now - _shone < Stopwatch.Frequency / 40) return;
         var follow = 1 - mix * Math.Exp(-(now - _shone) / (double)Stopwatch.Frequency / 0.25);
         _shone = now;
         var column = width / Spectrum.Bands;
@@ -634,7 +645,7 @@ public sealed partial class MainWindow : Window
         var box = new TextBox { MaxLength = 24, Header = T("Nome da curva") };
         var dialog = new ContentDialog
         {
-            XamlRoot = Root.XamlRoot, Title = T("Salvar curva"), Content = box, IsPrimaryButtonEnabled = false,
+            RequestedTheme = Look.Element, XamlRoot = Root.XamlRoot, Title = T("Salvar curva"), Content = box, IsPrimaryButtonEnabled = false,
             PrimaryButtonText = T("Salvar curva"), CloseButtonText = T("Cancelar"), DefaultButton = ContentDialogButton.Primary,
         };
         box.TextChanged += (_, _) =>
@@ -707,14 +718,20 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    public void RefreshColors() => Accent.Refresh(Root);
+    public void RefreshColors()
+    {
+        Accent.Refresh(Root);
+        foreach (var dialog in Look.Dialogs(Root)) Accent.Refresh(dialog);
+    }
+
+    public void Dress() => Look.Dress(this, Root);
 
     async void DeleteCurve_Click(object sender, RoutedEventArgs e)
     {
         if (EqBox.SelectedItem is not EqChoice { Saved: true } c) return;
         var dialog = new ContentDialog
         {
-            XamlRoot = Root.XamlRoot, Title = T("Apagar a curva {0}?", c.Name), Content = T("O som do headset passa para Personalizado."),
+            RequestedTheme = Look.Element, XamlRoot = Root.XamlRoot, Title = T("Apagar a curva {0}?", c.Name), Content = T("O som do headset passa para Personalizado."),
             PrimaryButtonText = T("Apagar curva"), CloseButtonText = T("Cancelar"), DefaultButton = ContentDialogButton.Close,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
@@ -771,7 +788,7 @@ public sealed partial class MainWindow : Window
     async void Settings_Click(object sender, RoutedEventArgs e)
     {
         var panel = new AppPanel { MinWidth = 440, Margin = new(0, 0, 20, 0) };
-        await new ContentDialog { XamlRoot = Root.XamlRoot, Title = T("Ajustes do app"), Content = new ScrollViewer { Content = panel, Margin = new(0, 0, -20, 0) }, CloseButtonText = T("Fechar") }.ShowAsync();
+        await new ContentDialog { RequestedTheme = Look.Element, XamlRoot = Root.XamlRoot, Title = T("Ajustes do app"), Content = new ScrollViewer { Content = panel, Margin = new(0, 0, -20, 0) }, CloseButtonText = T("Fechar") }.ShowAsync();
     }
 
     async void Sync_Asked()
@@ -924,7 +941,7 @@ public sealed partial class MainWindow : Window
         box.SelectAll();
         var dialog = new ContentDialog
         {
-            XamlRoot = Root.XamlRoot, Title = T("Renomear o headset"), Content = box,
+            RequestedTheme = Look.Element, XamlRoot = Root.XamlRoot, Title = T("Renomear o headset"), Content = box,
             PrimaryButtonText = T("Salvar nome"), CloseButtonText = T("Cancelar"), DefaultButton = ContentDialogButton.Primary,
         };
         box.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = box.Text.Trim().Length > 0;
