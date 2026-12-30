@@ -10,12 +10,15 @@ public partial class App : Application
     Tray? _tray;
 
     public static Headset Headset { get; } = new();
+    public static Spectrum Sound { get; } = new(MainWindow.Points);
     public static CodecMonitor Codec { get; } = new();
     public static Settings Settings { get; } = Settings.Load();
 
     static HotKey? _key;
-    GameWatch? _games;
-    bool _warned;
+    static GameWatch? _games;
+    CallWatch? _calls;
+    UsageClock? _usage;
+    bool _warned, _connected;
 
     public App()
     {
@@ -34,20 +37,26 @@ public partial class App : Application
             return;
         }
 
+        Log.Start();
         var ui = DispatcherQueue.GetForCurrentThread();
         Accent.Apply(Settings.Accent);
         _main = new MainWindow();
         _tray = new Tray(ShowMain, Quit);
         ThreadPool.RegisterWaitForSingleObject(show, (_, _) => ui.TryEnqueue(ShowMain), null, -1, false);
-        Headset.Changed += () => ui.TryEnqueue(() => { _main.Render(); _tray.Render(); WarnBattery(); });
+        Headset.Changed += () => ui.TryEnqueue(() => { if (_main.AppWindow.IsVisible) _main.Render(); _tray.Render(); WarnBattery(); CheckOutput(); });
         Codec.Changed += () => ui.TryEnqueue(_main.RenderCodec);
-        _key = new HotKey(() => _ = SwitchNoiseAsync());
-        if (!UseNoiseKey()) Log.Write("atalho de ruído em uso por outro programa");
+        _key = new HotKey(action => _ = PressAsync(action));
+        for (var i = 0; i < HotKey.Actions.Length; i++)
+            if (!UseKey(i)) Log.Write(HotKey.Actions[i].Name + ": combinação em uso");
         _games = new GameWatch(ui);
+        _calls = new CallWatch(ui);
+        _usage = new UsageClock(ui);
         if (!Program.InTray) _main.Activate();
         Headset.Start();
         _ = CheckUpdatesAsync();
     }
+
+    public void RenderMain() => _main!.Render();
 
     public void SetAccent(string code)
     {
@@ -58,11 +67,40 @@ public partial class App : Application
         _tray!.RefreshColors();
     }
 
-    public static bool UseNoiseKey() => _key!.Use(Settings.NoiseKey);
+    public static bool UseKey(int action) => _key!.Use(action, Settings.GetKey(action));
 
-    static async Task SwitchNoiseAsync()
+    public static void ProfilesChanged() => _games?.Forget();
+
+    static async Task PressAsync(int action)
     {
-        if (Headset.State == LinkState.Connected) await Headset.SetAsync(Option.Noise, Status.Noise, (byte)(Headset.Get(Status.Noise) == 1 ? 2 : 1));
+        if (Headset.State != LinkState.Connected) return;
+        if (action == 0) await Headset.SetAsync(Option.Noise, Status.Noise, (byte)(Headset.Get(Status.Noise) == 1 ? 2 : 1));
+        else if (action == 1) await Equalizer.NextAsync();
+        else if (action == 2)
+        {
+            var on = Headset.Get(Status.Spatial) is 0 or 1;
+            if (on) Settings.LastSpatial = Headset.Get(Status.Spatial)!.Value;
+            await Headset.SetSpatialAsync(on ? (byte)2 : Settings.LastSpatial);
+            if (on) Settings.Save();
+        }
+        else await Headset.SetAsync(Option.Gaming, Status.Gaming, (byte)(Headset.Get(Status.Gaming) == 1 ? 0 : 1));
+    }
+
+    // A cada conexão, porque a taxa pode ter mudado junto com o codec. A saída de som às vezes aparece depois do controle.
+    void CheckOutput()
+    {
+        var connected = Headset.State == LinkState.Connected;
+        if (connected == _connected) return;
+        _connected = connected;
+        if (connected) _ = Task.Run(async () =>
+        {
+            for (var i = 0; i < 8 && Headset.State == LinkState.Connected; i++)
+            {
+                if (OutputFormat.Repair()) return;
+                await Task.Delay(1500);
+            }
+            if (Headset.State == LinkState.Connected) Log.Write("saída do headset: não apareceu ou não abriu");
+        });
     }
 
     void WarnBattery()
@@ -82,6 +120,8 @@ public partial class App : Application
 
     void ShowMain()
     {
+        // Escondida, a janela não é redesenhada: atualiza antes de aparecer.
+        _main!.Render();
         _main!.AppWindow.Show();
         _main.Activate();
     }
@@ -100,6 +140,8 @@ public partial class App : Application
 
     void Quit()
     {
+        // Fechar no meio derrubaria a atualização do headset.
+        if (Headset.State == LinkState.Updating) { ShowMain(); return; }
         _tray!.Dispose();
         Codec.Stop();
         Headset.Stop();

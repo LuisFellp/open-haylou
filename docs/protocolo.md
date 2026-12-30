@@ -118,3 +118,17 @@ Socket RFCOMM, serviço `0000fd3d-0000-1000-8000-00805f9b34fb`, sem autenticaç�
 - Áudio espacial com LDAC ligado: o primeiro pedido só desliga o LDAC e reinicia a conexão (uns 3 s); é preciso pedir de novo.
 - Não há outros ajustes de áudio espacial no app original: só modo e cena.
 - Áudio espacial de ouvido, em um S40 (impressão de uma pessoa): no dinâmico, as três cenas seguem a cabeça e recentralizam rápido quando ela para, o que indica giroscópio. Música é mais aguda e espalhada que filme. Ao virar de costas, o som fica atrás. Corrida soa como música e dá uma falha em movimento muito rápido.
+
+## Gesto da concha direita
+Cobrir a concha direita com a mão ou um dedo abaixa o som e liga a transparência (relato de uma pessoa com um S40). É do próprio headset: o app original não tem ajuste para isso.
+
+## Atualização de firmware (JieLi OTA)
+Lido do app original e, onde indicado, do headset. Nenhuma gravação foi feita pelo nosso app até agora.
+- Servidor: `POST https://morefitapphk.haylou.com/app/device/getDeviceVersion`, JSON com deviceId, projectNo `S4001`, versionNo e originVersionNo no formato `V1.0.3.0`. Com deviceId vazio ele responde a versão mais recente; com um valor qualquer responde que já está atualizado. Código 800001004 = já é a mais recente.
+- Canal: porta serial do Bluetooth (UUID 1101), fora do canal FD3D. Bateria mínima pedida pelo app original: 50%.
+- Quadro: `FE DC BA`, tipo (0x80 pedido, 0x40 quer resposta), comando, tamanho (2), situação (só na resposta), número, dados, `EF`.
+- Antes dos comandos há uma autenticação nos dois sentidos (E1 do Bluetooth, SAFER+). O primeiro comando depois dela costuma ficar sem resposta: reenviar.
+- `03` informações. Lido do S40: tipo 8 = `01 00 01`, ou seja, backup duplo: ele grava na cópia parada e só troca depois de conferir.
+- `E1` pedaço do arquivo que ele quer ver (lido do S40: 0 e 0, então `E2` leva só `01`). `E2` pode atualizar? 0 sim, 1 bateria fraca, 2 arquivo, 3 mesma versão, 6 já atualizando, 7 dois aparelhos.
+- `E3` entra no modo de atualização. A partir daí o headset pede: `E8` tamanho total, `E5` bloco (posição 4, tamanho 2). `E5` com 0 e 0 = terminou.
+- `E6` resultado: 0 certo, 128 falta uma etapa (repetir `E3`), 1 a 9 erro. `E7` com `00` reinicia. `E4` cancela.

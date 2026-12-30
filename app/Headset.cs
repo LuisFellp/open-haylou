@@ -7,7 +7,7 @@ using Windows.Devices.Enumeration;
 
 namespace S40;
 
-public enum LinkState { Searching, NotFound, Busy, Connected }
+public enum LinkState { Searching, NotFound, Busy, Connected, Updating }
 
 // Tipos lidos pelo comando 09.
 public enum Status : byte { Noise = 0x09, Gaming = 0x0B, Ldac = 0x10, Multipoint = 0x11, Spatial = 0x12, Scene = 0x13, Wind = 0x14 }
@@ -26,12 +26,15 @@ public sealed class Headset
     readonly SemaphoreSlim _wake = new(0, 1);
     Socket? _socket;
     byte _seq;
+    volatile bool _paused;
+    long _since = System.Diagnostics.Stopwatch.GetTimestamp();
 
     public LinkState State { get; private set; } = LinkState.Searching;
     public string Name { get; private set; } = "";
     public int Battery { get; private set; } = -1;
     public int AncLevel { get; private set; }
     public ulong Address { get; private set; }
+    public Version? Version { get; private set; }
 
     // Predefinição numérica do headset, ou null quando ele está usando uma curva enviada.
     public byte? EqPreset { get; private set; }
@@ -50,12 +53,35 @@ public sealed class Headset
 
     public void RetryNow() { if (_wake.CurrentCount == 0) _wake.Release(); }
 
+    // Solta o canal para a atualização de firmware falar sozinha com o headset.
+    public async Task PauseAsync()
+    {
+        _paused = true;
+        Version = null;
+        _socket?.Dispose();
+        RetryNow();
+        for (var i = 0; i < 50 && State != LinkState.Updating; i++) await Task.Delay(100);
+        if (State != LinkState.Updating) throw new IOException("a conexão não foi liberada");
+    }
+
+    public void Resume()
+    {
+        _paused = false;
+        RetryNow();
+    }
+
     async Task RunAsync()
     {
         while (!_stop.IsCancellationRequested)
         {
             try
             {
+                if (_paused)
+                {
+                    SetState(LinkState.Updating);
+                    await _wake.WaitAsync(_stop.Token);
+                    continue;
+                }
                 var address = await FindAsync();
                 if (address is null) SetState(LinkState.NotFound);
                 else await SessionAsync(address.Value);
@@ -64,7 +90,7 @@ public sealed class Headset
             catch (OperationCanceledException) when (_stop.IsCancellationRequested) { return; }
             catch (Exception e)
             {
-                Log.Write("conexão: " + e.Message);
+                Log.Write($"conexão: {e.GetType().Name} {(e as SocketException)?.SocketErrorCode.ToString() ?? $"0x{e.HResult:X8}"} {e.Message}".TrimEnd());
                 SetState(LinkState.NotFound);
             }
             try { await _wake.WaitAsync(TimeSpan.FromSeconds(4), _stop.Token); } catch (OperationCanceledException) { return; }
@@ -124,9 +150,18 @@ public sealed class Headset
             if (info[i + 1] == 0x00) Name = Encoding.UTF8.GetString(value).TrimEnd('\0');
             if (info[i + 1] == 0x02 && value.Length > 0) Battery = value[0];
         }
+        if (Version is null) await ReadVersionAsync();
         foreach (var s in Enum.GetValues<Status>()) await ReadStatusAsync(s);
         await ReadAncLevelAsync();
         await ReadEqAsync();
+    }
+
+    // Um byte de hardware e dois de firmware, cada meio byte é um número: 10 30 = 1.0.3.0.
+    async Task ReadVersionAsync()
+    {
+        if (await RequestAsync(0x02, [0, 0, 0, 0x02]) is not [>= 3, 0x01, .. var v]) return;
+        Log.Write("versão do headset: " + Convert.ToHexString(v));
+        if (v is [_, var a, var b, ..]) Version = new(a >> 4, a & 15, b >> 4, b & 15);
     }
 
     async Task ReadStatusAsync(Status s)
@@ -229,6 +264,8 @@ public sealed class Headset
     {
         await _sendGate.WaitAsync();
         byte seq = 0;
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        var result = "sem resposta";
         try
         {
             if (_socket is not { } socket) return null;
@@ -236,19 +273,32 @@ public sealed class Headset
             var reply = new TaskCompletionSource<byte[]?>(TaskCreationOptions.RunContinuationsAsynchronously);
             lock (_pending) _pending[seq] = reply;
             socket.Send(Frame(0xC0, command, [seq, .. data]));
-            return await reply.Task.WaitAsync(TimeSpan.FromSeconds(2));
+            var answer = await reply.Task.WaitAsync(TimeSpan.FromSeconds(2));
+            result = answer is null ? "recusado" : "ok";
+            return answer;
         }
         catch (Exception e) when (e is SocketException or ObjectDisposedException or TimeoutException)
         {
-            Log.Write($"comando {command:X2}: {e.Message}");
+            result = e is TimeoutException ? "sem resposta em 2 s" : e.Message;
             return null;
         }
         finally
         {
             lock (_pending) _pending.Remove(seq);
             _sendGate.Release();
+            // Leituras que deram certo são rotina. O que muda o headset, falha ou demora fica anotado.
+            var ms = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            if (result != "ok" || ms > 500 || command is 0x08 or 0xF2 or 0x12) Log.Write($"comando {Describe(command, data)}: {result}, {ms:0} ms");
         }
     }
+
+    // O comando de renomear leva o nome do headset, e o de curva é longo: deles vai só o começo.
+    static string Describe(byte command, byte[] data) => command switch
+    {
+        0x12 => $"12 curva, {data.Length} bytes",
+        0xF2 when data is [_, _, 0x08, ..] => "F2 renomear",
+        _ => $"{command:X2} {Convert.ToHexString(data)}",
+    };
 
     static byte[] Frame(byte kind, byte command, byte[] body) =>
         [0xAA, 0xBB, 0xCC, kind, command, (byte)(body.Length >> 8), (byte)body.Length, .. body, 0xDD, 0xEE, 0xFF];
@@ -308,8 +358,10 @@ public sealed class Headset
     void SetState(LinkState s)
     {
         if (State == s) return;
+        var seconds = System.Diagnostics.Stopwatch.GetElapsedTime(_since).TotalSeconds;
+        Log.Write($"estado: {State} -> {s}, depois de {seconds:0.0} s");
+        _since = System.Diagnostics.Stopwatch.GetTimestamp();
         State = s;
-        Log.Write("estado: " + s);
         Changed?.Invoke();
     }
 

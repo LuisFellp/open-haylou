@@ -1,64 +1,97 @@
-# Haylou S40 para Windows
+**English** | [Português](README.pt-BR.md) | [Español](README.es.md)
 
-App não oficial para controlar o headset Haylou S40 pelo Windows 11, por Bluetooth, sem o app do celular.
+# Haylou S40 for Windows
 
-![Tela do app com o equalizador personalizado](docs/tela.png)
+The open-source alternative to **Haylou Sound** for the Haylou S40 headset. It runs natively on Windows 11 and talks to the headset over Bluetooth: no phone, no emulator, no account.
 
-## O que faz
+![The app showing the live spectrum, media controls and headset settings](docs/screen-en.png)
 
-- Equalizador com 10 bandas arrastáveis, as predefinições do headset e curvas salvas com nome
-- Importar e exportar curvas em `.txt`, no formato do Equalizer APO e do AutoEq
-- ANC (com força e redução de vento), adaptativo e transparência
-- Áudio espacial (dinâmico ou estático, com as cenas Música, Corrida e Filme), modo jogo, LDAC e dois aparelhos
-- Modo jogo automático: liga quando um jogo da sua lista abre e devolve os ajustes quando ele fecha
-- Microfone do headset ligado ou desligado no Windows
-- Atalho de teclado para alternar entre ANC e transparência
-- Aviso de bateria baixa, início com o Windows e aviso de versão nova
-- Bateria e modos de ruído na bandeja do Windows
-- Renomear e encontrar o headset
-- Codec em uso e taxa real do som
-- Escolha entre AAC e SBC no Windows
-- Opções ocultas do headset (experimental)
-- Em português, inglês e espanhol, com cor de destaque à escolha
+[**Download the latest version**](../../releases/latest)
 
-## Instalar
+## Why use it instead of Haylou Sound
 
-1. Baixe o `.zip` em [Releases](../../releases/latest) e extraia a pasta.
-2. Conecte o S40 ao Windows pelo Bluetooth.
-3. Abra `S40.exe`.
+| | Haylou S40 for Windows | Haylou Sound |
+|---|---|---|
+| Runs on | Windows 11, native | Android and iOS |
+| Account | None | Haylou account, or guest mode |
+| Location permission | Never asked | Asked, to find the headset |
+| Facebook SDK and Google Analytics | None | Both included |
+| Source code | Open, GPL-3.0 | Closed |
+| Custom EQ curves | No limit | Up to 8 |
+| Import and export curves (Equalizer APO, AutoEq) | Yes | No |
+| Compare two curves with one button, undo | Yes | No |
+| Live spectrum of what is playing | Yes | No |
+| Profile per program or game | Yes | No |
+| Automatic transparency during calls | Yes | No |
+| Keyboard shortcuts | Yes | No |
+| Codec in use, and AAC or SBC choice on the PC | Yes | No |
 
-O programa não tem assinatura digital, então o Windows pode mostrar um aviso do SmartScreen na primeira vez. Não precisa instalar o .NET.
+**Where Haylou Sound is still better:** it works away from the PC, supports other Haylou models, has a library of ready-made curves (Sound Market), restores factory settings, and is the proven way to update the firmware.
 
-Requer Windows 11 de 64 bits (x64).
+<sub>Haylou Sound was checked in the Android package, version 1.5.8, in December 2026. The iOS version may differ. Exodus Privacy also lists the [trackers found in version 1.3.7](https://reports.exodus-privacy.eu.org/en/reports/520069).</sub>
 
-## Bom saber
+## What it does
 
-- O headset conversa com um app por vez. Feche o Haylou Sound se ele estiver aberto no PC.
-- Fechar a janela deixa o app na bandeja. Para encerrar, use **Sair** no ícone.
-- O bipe de "Encontrar" vai ficando alto.
-- **Áudio espacial:** ligar desliga o LDAC, e o headset reconecta em alguns segundos.
-- **LDAC:** o app liga o LDAC no headset, mas o driver de áudio do Windows não envia LDAC.
-- **Administrador:** só é pedido para medir o codec, porque isso lê o tráfego do Bluetooth, para trocar entre AAC e SBC e para ligar ou desligar o microfone.
-- **Trocar o codec** muda uma opção do driver do Windows (`BluetoothAacEnable`), vale para todos os fones do PC e desliga o Bluetooth por alguns segundos. Escolher AAC desfaz a mudança.
-- Em SBC a taxa pode não aparecer, quando é o chip Bluetooth que codifica o som.
-- **Microfone do headset:** quando um programa usa esse microfone, o Bluetooth passa para o modo de chamada e o som piora. Desligar no app evita isso, mas o microfone deixa de existir no Windows até você ligar de novo.
-- **Opções ocultas:** existem no código do app original, mas ainda não sabemos como funcionam no S40, e ele já recusou algumas. O app não consegue desfazer a função dos botões.
-- **Curva ilustrativa:** o headset não informa a curva das predefinições dele. Nelas, o desenho é só ilustrativo.
-- **Versão nova:** o app consulta o GitHub uma vez por dia. Dá para desligar em "Ajustes do app".
-- O app não atualiza o firmware nem restaura o padrão de fábrica.
+- **Equalizer:** 10 draggable bands, the headset's presets, named curves, compare, undo with Ctrl+Z, and `.txt` import and export
+- **Live spectrum:** drawn at your monitor's refresh rate, with adjustable Bluetooth delay. The curve appears when you touch the equalizer
+- **Media controls:** what is playing on the PC, previous, play or pause, and next
+- **Noise:** ANC with strength and wind reduction, adaptive, and transparency
+- **Sound:** spatial audio (dynamic or static, with Music, Running and Movie scenes), game mode, LDAC and two devices
+- **Automation:** profiles that apply when a program opens and revert when it closes, and transparency while a program uses the microphone
+- **Codec:** the codec in use, its real bitrate in AAC, and a choice between AAC and SBC
+- **Windows:** tray icon with battery and noise modes, shortcuts, low battery warning, start with Windows, headset microphone on or off
+- **Headset:** rename, find, firmware update and hidden options (experimental)
+- In English, Portuguese and Spanish, with the accent color you choose
 
-Testado com um único S40, no Windows 11. Ainda falta testar no headset real: salvar um nome novo, o bipe de "Encontrar" e a função dos botões.
+## Install
 
-## Compilar
+1. Download the `.zip` from [Releases](../../releases/latest) and extract the folder.
+2. Connect the S40 to Windows over Bluetooth.
+3. Open `S40.exe`.
 
-Com o SDK do .NET 10:
+The program isn't digitally signed, so Windows may show a SmartScreen warning the first time. You don't need to install .NET. Requires 64-bit (x64) Windows 11.
+
+## What needs administrator
+
+The app runs as a normal user. Windows shows its permission prompt only when you use one of these three functions:
+
+| Function | Why |
+|---|---|
+| Measure the codec in use (**Measure** button) | Reads the PC's Bluetooth traffic while measuring |
+| Switch between AAC and SBC | Changes a Windows Bluetooth driver option |
+| Turn the headset microphone on or off | Turns a Windows device on or off |
+
+Everything else works without it: equalizer, noise, spatial audio, spectrum, media, profiles, shortcuts and firmware update. If you refuse the prompt, only that function stops.
+
+## Good to know
+
+- The headset talks to one app at a time. Close Haylou Sound if it is open on this PC.
+- Closing the window keeps the app in the tray. To exit, use **Exit** on the icon.
+- The "Find" beep gets louder and louder. Take the headset off first.
+- **Spatial audio:** turning it on turns LDAC off, and the headset reconnects in a few seconds.
+- **LDAC:** the app turns LDAC on in the headset, but the Windows audio driver doesn't send LDAC.
+- **Switching the codec** changes a Windows driver option (`BluetoothAacEnable`) for every headset on the PC and restarts Bluetooth. Choosing AAC undoes it. If an open video stops with an audio error, reload the page.
+- **SBC:** the app shows the S40's calculated maximum (245 kbps), because the Bluetooth chip does the encoding and doesn't report the real rate.
+- **Headset microphone:** when a program uses it, Bluetooth switches to call mode and the sound gets worse. Turning it off avoids that.
+- **Hidden options:** they exist in the original app's code, but we don't know how they work on the S40 yet. The app can't undo the button function.
+- **Presets:** the headset doesn't report their curves, so the drawing is only illustrative.
+- **Privacy:** the spectrum uses the PC's sound output, not the microphone, and nothing is recorded or sent. The app goes online only to check GitHub for a new version once a day (you can turn it off) and Haylou's server when you look for a firmware update.
+- **Firmware update:** the file comes from Haylou's server and is only written after you confirm. It has been tested **only with a simulated headset**. If you'd rather not risk it, use Haylou Sound on your phone.
+
+Tested with a single S40. Still untested on the real headset: saving a new name, the "Find" beep, the button function and the firmware update.
+
+## Build
+
+With the .NET 10 SDK:
 
 ```
 dotnet publish app -c Release -o programa
 ```
 
-O protocolo do headset está em [docs/protocolo.md](docs/protocolo.md).
+The headset protocol is documented in [docs/protocolo.md](docs/protocolo.md) (in Portuguese).
 
-## Aviso
+## License
 
-Projeto independente, sem ligação com a Haylou. Os nomes citados pertencem aos seus donos.
+[GPL-3.0](LICENSE): you can use, study, change and share it, and modified versions you distribute must stay open under the same license. As an additional permission under section 7, you may combine and distribute it with the Microsoft .NET runtime and the Windows App SDK.
+
+Independent project, not affiliated with or endorsed by Haylou. Haylou and Haylou Sound are names of their respective owners.

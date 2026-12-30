@@ -17,9 +17,15 @@ public sealed class Game
     // Nome do processo, sem .exe.
     public string Process { get; set; } = "";
     public string? Curve { get; set; }
+
+    // Perfis antigos só ligavam o modo jogo, por isso ele começa ligado. Nulo mantém o que estiver no headset.
+    public bool Gaming { get; set; } = true;
+    public byte? Noise { get; set; }
+    public byte? Spatial { get; set; }
+    public byte? Scene { get; set; }
 }
 
-public sealed record BeforeGame(byte? Gaming, byte? Ldac, byte? Spatial, string? Curve);
+public sealed record BeforeGame(byte? Gaming, byte? Ldac, byte? Spatial, string? Curve, byte? Noise = null, byte? Scene = null);
 
 public sealed class Settings
 {
@@ -42,11 +48,50 @@ public sealed class Settings
     // Em %; 0 desliga o aviso.
     public int LowBattery { get; set; } = 20;
     public int NoiseKey { get; set; }
+    public int CurveKey { get; set; }
+    public int SpatialKey { get; set; }
+    public int GamingKey { get; set; }
+    public byte LastSpatial { get; set; }
+
+    // Curva do botão Comparar. Vazio é o som sem equalização.
+    public string CompareWith { get; set; } = "";
+    // Quanto o som demora para sair no headset, em ms. Estimativa até a pessoa ajustar: o Windows não informa.
+    public int SpectrumDelay { get; set; } = 200;
+    public int GamingDelay { get; set; } = 100;
+    public bool LiveSpectrum { get; set; } = true;
+
+    public bool CallTransparency { get; set; }
+    // Modo de ruído de antes da chamada, gravado pelo mesmo motivo do BeforeGame.
+    public byte? BeforeCall { get; set; }
+
+    public bool ShowUsage { get; set; } = true;
+    // -1 até o app ver uma carga.
+    public int UsageMinutes { get; set; } = -1;
+    public int LastBattery { get; set; } = -1;
     public bool CheckUpdates { get; set; } = true;
     public DateTime LastUpdateCheck { get; set; }
 
     // Valor que cada opção oculta tinha antes da primeira mudança.
     public Dictionary<string, int> HiddenBefore { get; set; } = [];
+
+    public int Delay(bool gaming) => gaming ? GamingDelay : SpectrumDelay;
+
+    public void SetDelay(bool gaming, int ms)
+    {
+        if (gaming) GamingDelay = ms;
+        else SpectrumDelay = ms;
+    }
+
+    public int GetKey(int action) => action switch { 0 => NoiseKey, 1 => CurveKey, 2 => SpatialKey, _ => GamingKey };
+
+    public void SetKey(int action, int index)
+    {
+        if (action == 0) NoiseKey = index;
+        else if (action == 1) CurveKey = index;
+        else if (action == 2) SpatialKey = index;
+        else GamingKey = index;
+        Save();
+    }
 
     public static Settings Load()
     {
@@ -68,25 +113,5 @@ public sealed class Settings
             File.WriteAllText(File_, JsonSerializer.Serialize(this));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Write("ajustes: " + e.Message); }
-    }
-}
-
-public static class Log
-{
-    static readonly string File_ = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HaylouS40", "log.txt");
-    static readonly Lock Gate = new();
-
-    public static void Write(string text)
-    {
-        lock (Gate)
-        {
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(File_)!);
-                if (File.Exists(File_) && new FileInfo(File_).Length > 500_000) File.Delete(File_);
-                File.AppendAllText(File_, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {text}{Environment.NewLine}");
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        }
     }
 }

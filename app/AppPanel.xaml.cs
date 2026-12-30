@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 
 namespace S40;
@@ -12,15 +13,14 @@ public sealed partial class AppPanel : UserControl
     public AppPanel()
     {
         InitializeComponent();
-        Key.ItemsSource = HotKey.Choices.Select(c => T(c.Name)).ToArray();
         Language.ItemsSource = Lang.Choices.Select(c => T(c.Name)).ToArray();
         Language.SelectedIndex = Math.Max(0, Array.FindIndex(Lang.Choices, c => c.Code == S.Language));
         FillAccent();
         Start.IsOn = Startup.IsOn;
         Battery.SelectedIndex = Math.Clamp(S.LowBattery / 10, 0, 3);
-        Key.SelectedIndex = Math.Clamp(S.NoiseKey, 0, HotKey.Choices.Length - 1);
-        Update.IsOn = S.CheckUpdates;
-        ShowKey(true);
+        for (var i = 0; i < HotKey.Actions.Length; i++) AddKey(i);
+        (Update.IsOn, Usage.IsOn, Live.IsOn, Calls.IsOn) = (S.CheckUpdates, S.ShowUsage, S.LiveSpectrum, S.CallTransparency);
+        Sync.IsEnabled = S.LiveSpectrum;
         _ready = true;
     }
 
@@ -79,22 +79,35 @@ public sealed partial class AppPanel : UserControl
         S.Save();
     }
 
-    void Key_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    void AddKey(int action)
     {
-        if (!_ready || Key.SelectedIndex < 0) return;
-        S.NoiseKey = Key.SelectedIndex;
-        S.Save();
-        ShowKey(App.UseNoiseKey());
+        var (name, hint) = HotKey.Actions[action];
+        var note = new TextBlock { Text = T(hint), Style = (Style)Application.Current.Resources["Hint"], TextWrapping = TextWrapping.Wrap };
+        var box = new ComboBox { Width = 184, VerticalAlignment = VerticalAlignment.Center, ItemsSource = HotKey.Choices.Select(c => T(c.Name)).ToArray(), SelectedIndex = Math.Clamp(S.GetKey(action), 0, HotKey.Choices.Length - 1) };
+        AutomationProperties.SetName(box, T(name));
+        box.SelectionChanged += (_, _) =>
+        {
+            if (box.SelectedIndex < 0) return;
+            S.SetKey(action, box.SelectedIndex);
+            note.Text = App.UseKey(action) ? T(hint) : T("Esta combinação já está em uso. Escolha outra.");
+        };
+        var row = new Grid { Style = (Style)Application.Current.Resources["Row"], ColumnDefinitions = { new(), new() { Width = GridLength.Auto } } };
+        row.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { new TextBlock { Text = T(name) }, note } });
+        Grid.SetColumn(box, 1);
+        row.Children.Add(box);
+        Keys.Children.Add(row);
     }
 
-    void ShowKey(bool ok) => KeyNote.Text = ok
-        ? T("Alterna entre ANC e transparência em qualquer programa.")
-        : T("Outro programa já usa esta combinação. Escolha outra.");
+    void Log_Click(object sender, RoutedEventArgs e) => Log.Show();
 
-    void Update_Toggled(object sender, RoutedEventArgs e)
+    async void Sync_Click(object sender, RoutedEventArgs e) => await SyncDialog.ShowAsync(XamlRoot);
+
+    void Switch_Toggled(object sender, RoutedEventArgs e)
     {
         if (!_ready) return;
-        S.CheckUpdates = Update.IsOn;
+        (S.CheckUpdates, S.ShowUsage, S.LiveSpectrum, S.CallTransparency) = (Update.IsOn, Usage.IsOn, Live.IsOn, Calls.IsOn);
         S.Save();
+        Sync.IsEnabled = S.LiveSpectrum;
+        ((App)Application.Current).RenderMain();
     }
 }

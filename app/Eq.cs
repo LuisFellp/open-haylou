@@ -16,9 +16,12 @@ public static class Eq
 
     public static readonly EqChoice Custom = new("Personalizado");
 
+    public static readonly EqChoice Flat = new("Sem equalização", Curve: CustomCurve(new double[10]));
+
     public static readonly EqChoice[] Choices =
     [
         Custom,
+        Flat,
         new("Padrão", 0x00),
         new("Rock", 0x02),
         new("Clássico", 0x03),

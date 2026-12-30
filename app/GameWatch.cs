@@ -3,10 +3,12 @@ using Microsoft.UI.Dispatching;
 
 namespace S40;
 
-// Quando um jogo da lista abre, liga o modo jogo e a curva dele. Quando fecha, devolve tudo ao que estava.
+// Quando um programa da lista abre, aplica o perfil dele. Quando fecha, devolve tudo ao que estava.
 public sealed class GameWatch
 {
     readonly DispatcherQueueTimer _timer;
+    // Do mais antigo ao mais novo: com dois abertos, vale o que abriu por último.
+    readonly List<string> _open = [];
     string? _active;
     bool _busy;
 
@@ -27,43 +29,59 @@ public sealed class GameWatch
         _busy = true;
         try
         {
-            var games = S.Games.ToArray();
-            var running = await Task.Run(() => games.FirstOrDefault(g => IsRunning(g.Process)));
-            if (running is null) { _active = null; if (S.BeforeGame is { } b) await RestoreAsync(b); }
-            else if (running.Process != _active) await EnterAsync(running);
+            var names = S.Games.Select(g => g.Process).ToArray();
+            var running = await Task.Run(() => names.Where(IsRunning).ToArray());
+            _open.RemoveAll(o => !running.Contains(o));
+            _open.AddRange(running.Where(r => !_open.Contains(r)));
+            var top = _open.Count > 0 ? S.Games.FirstOrDefault(g => g.Process == _open[^1]) : null;
+            if (top is null || (_active is not null && top.Process != _active))
+            {
+                if (S.BeforeGame is { } before && !await RestoreAsync(before)) return;
+                _active = null;
+            }
+            if (top is not null && top.Process != _active) await EnterAsync(top);
         }
         finally { _busy = false; }
     }
 
+    // O perfil mudou na tela: aplica de novo na próxima volta.
+    public void Forget() => _active = "";
+
     async Task EnterAsync(Game game)
     {
-        // O modo jogo pode desligar o LDAC e o áudio espacial, então os três ficam anotados.
         if (S.BeforeGame is null)
         {
-            S.BeforeGame = new(H.Get(Status.Gaming), H.Get(Status.Ldac), H.Get(Status.Spatial), Equalizer.Current?.Name);
+            // O modo jogo pode desligar o LDAC e o áudio espacial, então eles ficam sempre anotados.
+            S.BeforeGame = new(H.Get(Status.Gaming), H.Get(Status.Ldac), H.Get(Status.Spatial), Equalizer.Current?.Name, H.Get(Status.Noise), H.Get(Status.Scene));
             S.Save();
         }
-        if (!await H.SetAsync(Option.Gaming, Status.Gaming, 1)) return;
+        if (game.Gaming && H.Get(Status.Gaming) != 1 && !await H.SetAsync(Option.Gaming, Status.Gaming, 1)) return;
+        if (game.Noise is { } noise) await H.SetAsync(Option.Noise, Status.Noise, noise);
+        if (game.Spatial is { } spatial && H.Get(Status.Spatial) != spatial) await H.SetSpatialAsync(spatial);
+        if (game.Scene is { } scene && game.Spatial is not 2) await H.SetAsync(Option.Scene, Status.Scene, scene);
         if (Equalizer.All.FirstOrDefault(c => c.Name == game.Curve) is { } curve) await Equalizer.ApplyAsync(curve);
         _active = game.Process;
-        Log.Write("jogo aberto: modo jogo ligado");
+        Log.Write("programa da lista aberto: perfil aplicado");
     }
 
-    static async Task RestoreAsync(BeforeGame b)
+    static async Task<bool> RestoreAsync(BeforeGame b)
     {
-        var ok = b.Gaming is not { } g || await H.SetAsync(Option.Gaming, Status.Gaming, g);
+        var ok = b.Gaming is not { } g || H.Get(Status.Gaming) == g || await H.SetAsync(Option.Gaming, Status.Gaming, g);
         if (Equalizer.All.FirstOrDefault(c => c.Name == b.Curve) is { } curve && curve != Equalizer.Current) ok &= await Equalizer.ApplyAsync(curve);
         await H.ReloadAsync();
+        if (b.Noise is { } n && H.Get(Status.Noise) != n) ok &= await H.SetAsync(Option.Noise, Status.Noise, n);
+        if (b.Scene is { } c && H.Get(Status.Scene) != c) ok &= await H.SetAsync(Option.Scene, Status.Scene, c);
         if (b.Spatial is { } s && H.Get(Status.Spatial) != s) ok &= await H.SetAsync(Option.Spatial, Status.Spatial, s);
         // Por último, porque religar o LDAC reinicia a conexão.
         if (b.Ldac is { } l && H.Get(Status.Ldac) != l) ok &= await H.SetAsync(Option.Ldac, Status.Ldac, l);
-        if (!ok) return;
+        if (!ok) return false;
         S.BeforeGame = null;
         S.Save();
-        Log.Write("jogo fechado: ajustes devolvidos");
+        Log.Write("programa da lista fechado: ajustes devolvidos");
+        return true;
     }
 
-    static bool IsRunning(string name)
+    public static bool IsRunning(string name)
     {
         var found = Process.GetProcessesByName(name);
         foreach (var p in found) p.Dispose();

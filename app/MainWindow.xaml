@@ -29,16 +29,21 @@
             <TextBlock x:Name="BatteryText" Grid.Column="1" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Normal" VerticalAlignment="Center" />
           </Grid>
           <InfoBar x:Name="Notice" IsOpen="False" />
-          <Grid ColumnSpacing="24">
+          <Grid x:Name="EqHead" ColumnSpacing="24">
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
             <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="{local:Tr Key='Equalizador'}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
               <TextBlock x:Name="StageNote" Style="{StaticResource Hint}" TextWrapping="Wrap" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <StackPanel x:Name="EqTools" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <ToggleButton x:Name="Compare" Content="{local:Tr Key='Comparar'}" Click="Compare_Click" />
               <DropDownButton x:Name="CurveMenu" Content="{local:Tr Key='Curva'}">
                 <DropDownButton.Flyout>
-                  <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                  <MenuFlyout Placement="BottomEdgeAlignedLeft" Opening="CurveMenu_Opening">
+                    <MenuFlyoutItem x:Name="UndoItem" Text="{local:Tr Key='Desfazer'}" KeyboardAcceleratorTextOverride="Ctrl+Z" Click="Undo_Click" />
+                    <MenuFlyoutSubItem x:Name="CompareMenu" Text="{local:Tr Key='Comparar com'}" />
+                    <MenuFlyoutSeparator />
                     <MenuFlyoutItem x:Name="SaveCurve" Text="{local:Tr Key='Salvar como'}" Click="SaveCurve_Click" />
                     <MenuFlyoutItem x:Name="ImportCurve" Text="{local:Tr Key='Importar'}" Click="ImportCurve_Click" />
                     <MenuFlyoutItem x:Name="ExportCurve" Text="{local:Tr Key='Exportar'}" Click="ExportCurve_Click" />
@@ -52,18 +57,17 @@
           </Grid>
         </StackPanel>
 
-        <Grid x:Name="Stage" Height="288" SizeChanged="Stage_SizeChanged">
+        <Grid x:Name="Stage" Height="288" Background="Transparent" SizeChanged="Stage_SizeChanged">
           <Canvas x:Name="Plot" IsHitTestVisible="False">
             <Line x:Name="ZeroLine" Stroke="{ThemeResource ControlStrongStrokeColorDefaultBrush}" StrokeThickness="1" StrokeDashArray="2,4" />
-            <Path x:Name="CurveFill">
+            <Path x:Name="Curve" Stroke="{ThemeResource CopperBrush}" StrokeThickness="3" StrokeLineJoin="Round">
               <Path.Fill>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1" Opacity="0.55">
                   <GradientStop Color="{ThemeResource CopperColor}" Offset="0" />
                   <GradientStop Color="{ThemeResource CopperClearColor}" Offset="1" />
                 </LinearGradientBrush>
               </Path.Fill>
             </Path>
-            <Path x:Name="CurveLine" Stroke="{ThemeResource CopperBrush}" StrokeThickness="3" StrokeLineJoin="Round" />
           </Canvas>
           <Grid x:Name="Bands" Height="240" VerticalAlignment="Top">
             <Grid.Resources>
@@ -78,12 +82,15 @@
           <Grid x:Name="BandLabels" Height="20" Margin="0,244,0,0" VerticalAlignment="Top" />
         </Grid>
 
+        <Grid MaxWidth="1008" Padding="24,12"><local:MediaBar /></Grid>
+
         <Grid x:Name="Lists" MaxWidth="1008" Padding="24,20,24,36" ColumnSpacing="48">
           <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
           <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
           <StackPanel>
               <TextBlock Text="{local:Tr Key='Ruído'}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
               <local:NoiseBar x:Name="Bar" Margin="0,4,0,0" Picked="Bar_Picked" />
+              <TextBlock Text="{local:Tr Key='Cobrir a concha direita com a mão abaixa o som e liga a transparência.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,8,0,4" />
               <StackPanel x:Name="AncPanel">
               <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -116,8 +123,8 @@
               </Grid>
               <Grid Style="{StaticResource Row}" BorderThickness="0">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Jogos'}" TextWrapping="Wrap" /><TextBlock x:Name="GamesNote" Text="{local:Tr Key='Ligam o modo jogo sozinhos ao abrir.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-                <Button Grid.Column="1" Content="{local:Tr Key='Escolher'}" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Escolher jogos'}" Click="Games_Click" />
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Programas'}" TextWrapping="Wrap" /><TextBlock x:Name="GamesNote" Text="{local:Tr Key='Aplicam um perfil sozinhos ao abrir.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <Button Grid.Column="1" Content="{local:Tr Key='Escolher'}" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Escolher programas'}" Click="Games_Click" />
               </Grid>
             </StackPanel>
           <StackPanel x:Name="CodecSection" Grid.Column="1">
@@ -138,7 +145,7 @@
                   <TextBlock Text="{local:Tr Key='Codec em uso'}" TextWrapping="Wrap" />
                   <TextBlock x:Name="CodecNote" Style="{StaticResource Hint}" TextWrapping="Wrap" />
                 </StackPanel>
-                <TextBlock x:Name="CodecRate" Grid.Column="1" Style="{ThemeResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
+                <TextBlock x:Name="CodecRate" Grid.Column="1" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                 <Button x:Name="CodecButton" Grid.Column="2" VerticalAlignment="Center" Click="Codec_Click" />
               </Grid>
             </StackPanel>
@@ -154,10 +161,15 @@
                 <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Encontrar'}" TextWrapping="Wrap" /><TextBlock Text="{local:Tr Key='Toca um bipe que vai ficando alto.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
                 <ToggleButton x:Name="Find" Grid.Column="1" Content="{local:Tr Key='Tocar bipe'}" VerticalAlignment="Center" Click="Find_Click" />
               </Grid>
+              <Grid Style="{StaticResource Row}">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Microfone do headset'}" TextWrapping="Wrap" /><TextBlock x:Name="MicNote" Text="{local:Tr Key='Desligar evita o som de chamada. Pede administrador.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ToggleSwitch x:Name="Mic" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Microfone do headset'}" Toggled="Mic_Toggled" />
+              </Grid>
               <Grid Style="{StaticResource Row}" BorderThickness="0">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Microfone do headset'}" TextWrapping="Wrap" /><TextBlock x:Name="MicNote" Text="{local:Tr Key='Desligado, o som não cai para qualidade de chamada.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-                <ToggleSwitch x:Name="Mic" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Microfone do headset'}" Toggled="Mic_Toggled" />
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Atualização do headset'}" TextWrapping="Wrap" /><TextBlock x:Name="FirmwareNote" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <Button x:Name="FirmwareButton" Grid.Column="1" Content="{local:Tr Key='Procurar'}" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Procurar atualização do headset'}" Click="Firmware_Click" />
               </Grid>
             </StackPanel>
         </Grid>
