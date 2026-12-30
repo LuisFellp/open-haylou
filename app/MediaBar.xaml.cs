@@ -13,7 +13,7 @@ public sealed partial class MediaBar : UserControl
     GlobalSystemMediaTransportControlsSessionManager? _manager;
     Session? _session;
     byte[]? _shown;
-    int _load;
+    int _load, _tint;
 
     public MediaBar()
     {
@@ -103,6 +103,18 @@ public sealed partial class MediaBar : UserControl
         _shown = cover;
         Cover.ImageSource = image;
         NoCover.Visibility = image is null ? Visibility.Visible : Visibility.Collapsed;
+        // Entre uma música e outra a capa some ou vira o ícone do navegador por um instante: espera assentar para a cor não piscar.
+        await TintAsync(700);
+    }
+
+    public async Task TintAsync(int wait)
+    {
+        var tint = ++_tint;
+        if (wait > 0) await Task.Delay(wait);
+        Windows.UI.Color? color = null;
+        try { if (tint == _tint && App.Settings.CoverAccent && _shown is { } cover) color = await CoverColor.FromAsync(cover); }
+        catch (Exception e) { Log.Write("cor da capa: " + e.Message); }
+        if (tint == _tint) ((App)Application.Current).SetCover(color);
     }
 
     async Task Send(Func<Session, Windows.Foundation.IAsyncOperation<bool>> command)

@@ -45,7 +45,7 @@ A alternativa open source ao **Haylou Sound** para o headset Haylou S40. Roda di
 - **Codec:** qual está em uso, a taxa real em AAC e a escolha entre AAC e SBC
 - **Windows:** ícone na bandeja com bateria e modos de ruído, atalhos, aviso de bateria baixa, início com o Windows, microfone do headset ligado ou desligado e janela sempre no topo
 - **Headset:** renomear, encontrar, atualizar o firmware e opções ocultas (experimental)
-- Em português, inglês e espanhol, com tema claro, escuro ou preto (OLED) e a cor de destaque que você escolher
+- Em português, inglês e espanhol, com tema claro, escuro ou preto (OLED) e a cor de destaque que você escolher, ou a cor da capa da música que está tocando
 
 ## Instalar
 

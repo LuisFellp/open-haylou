@@ -105,6 +105,8 @@ public static class Lang
         ["Preto (OLED)"] = ("Black (OLED)", "Negro (OLED)"),
         ["Cor de destaque"] = ("Accent color", "Color de énfasis"),
         ["O tom se ajusta para o texto continuar legível."] = ("The shade adjusts so text stays readable.", "El tono se ajusta para que el texto siga legible."),
+        ["Cor da capa"] = ("Cover color", "Color de la portada"),
+        ["Usa a cor da música que está tocando. Sem capa, vale a cor acima."] = ("Uses the color of the music playing. With no cover, the color above applies.", "Usa el color de la música que suena. Sin portada, vale el color de arriba."),
         ["Cobre"] = ("Copper", "Cobre"),
         ["Cor do Windows"] = ("Windows color", "Color de Windows"),
         ["Azul"] = ("Blue", "Azul"),

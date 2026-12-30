@@ -18,6 +18,11 @@ public sealed partial class Glow : UserControl
         _visual = ElementCompositionPreview.GetElementVisual(this);
     }
 
+    public void Tint(Windows.UI.Color color)
+    {
+        foreach (var stop in Light.GradientStops) stop.Color = Windows.UI.Color.FromArgb(stop.Color.A, color.R, color.G, color.B);
+    }
+
     // follow vai de 0 a 1: quanto da distância até a altura nova é percorrida agora.
     public void Show(double level, double follow, double x, double bottom, double height)
     {

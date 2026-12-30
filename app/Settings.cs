@@ -36,6 +36,8 @@ public sealed class Settings
     public string Language { get; set; } = "";
     // Vazio é o cobre, "windows" segue o Windows, ou #RRGGBB.
     public string Accent { get; set; } = "";
+    // Enquanto há capa, a cor dela vale no lugar da escolhida.
+    public bool CoverAccent { get; set; }
     public Theme Theme { get; set; }
     public string LastCurve { get; set; } = "";
     public double[] CustomGains { get; set; } = new double[10];

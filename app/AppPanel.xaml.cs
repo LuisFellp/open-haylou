@@ -18,6 +18,7 @@ public sealed partial class AppPanel : UserControl
         ThemeBox.ItemsSource = Look.Names.Select(n => T(n)).ToArray();
         ThemeBox.SelectedIndex = (int)S.Theme;
         FillAccent();
+        CoverAccent.IsOn = S.CoverAccent;
         Start.IsOn = Startup.IsOn;
         Battery.SelectedIndex = Math.Clamp(S.LowBattery / 10, 0, 3);
         for (var i = 0; i < HotKey.Actions.Length; i++) AddKey(i);
@@ -77,6 +78,8 @@ public sealed partial class AppPanel : UserControl
         await Task.Yield();
         ((App)Application.Current).Restart();
     }
+
+    void Cover_Toggled(object sender, RoutedEventArgs e) { if (_ready) ((App)Application.Current).UseCover(CoverAccent.IsOn); }
 
     void Start_Toggled(object sender, RoutedEventArgs e) { if (_ready) Startup.IsOn = Start.IsOn; }
 

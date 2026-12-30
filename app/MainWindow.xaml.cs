@@ -74,8 +74,8 @@ public sealed partial class MainWindow : Window
         }
         AppWindow.Closing += (_, e) => { e.Cancel = true; AppWindow.Hide(); };
         Root.SizeChanged += (_, _) => Reflow();
-        // O degradê das luzes não relê a cor sozinho: elas são refeitas no próximo desenho.
-        Root.ActualThemeChanged += (_, _) => { Glows.Children.Clear(); _outline?.Paint(Ink()); Draw(); };
+        // Os degradês não releem a cor sozinhos.
+        Root.ActualThemeChanged += (_, _) => Tint();
 #if TEMA_CLARO
         Root.RequestedTheme = ElementTheme.Light;
 #endif
@@ -724,6 +724,19 @@ public sealed partial class MainWindow : Window
         Accent.Refresh(Root);
         foreach (var dialog in Look.Dialogs(Root)) Accent.Refresh(dialog);
     }
+
+    public bool CanFade => _ui.AnimationsEnabled && AppWindow.IsVisible && H.State == LinkState.Connected;
+
+    // Passa a cor atual para a linha do gráfico, o fundo e as luzes.
+    public void Tint()
+    {
+        var color = Ink();
+        _outline?.Paint(color);
+        foreach (var stop in Wash.GradientStops) stop.Color = Windows.UI.Color.FromArgb(stop.Color.A, color.R, color.G, color.B);
+        foreach (Glow glow in Glows.Children) glow.Tint(color);
+    }
+
+    public void TintFromCover() => _ = Media.TintAsync(0);
 
     public void Dress() => Look.Dress(this, Root);
 

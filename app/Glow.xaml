@@ -1,7 +1,7 @@
 <UserControl x:Class="S40.Glow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Ellipse>
     <Ellipse.Fill>
-      <RadialGradientBrush>
+      <RadialGradientBrush x:Name="Light">
         <GradientStop Color="{ThemeResource CopperColor}" Offset="0" />
         <GradientStop Color="{ThemeResource CopperMidColor}" Offset="0.4" />
         <GradientStop Color="{ThemeResource CopperLowColor}" Offset="0.72" />

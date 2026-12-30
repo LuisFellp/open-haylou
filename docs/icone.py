@@ -1,6 +1,6 @@
 # Desenha o ícone do app e grava app/S40.ico e docs/icone.png. Uso: python docs/icone.py (precisa do Pillow).
 import math, os
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 N = 1024
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -21,14 +21,19 @@ def mask():
 
 TILE, d = mask()
 d.rounded_rectangle((16, 16, N - 17, N - 17), 224, fill=255)
-BACK = fade((52, 32, 22), (12, 8, 6))
-COPPER = fade((255, 200, 162), (210, 108, 52))
+WHITE = fade((255, 255, 255), (222, 232, 250))
 
 
-def put(image, shape, strength=1.0):
-    layer = COPPER.convert("RGBA")
-    layer.putalpha(shape.point(lambda v: int(v * strength)))
-    image.alpha_composite(layer)
+# Degradê na diagonal: claro em cima, forte embaixo.
+def slope(light, strong):
+    down = Image.linear_gradient("L").resize((N, N))
+    both = Image.blend(down, down.rotate(90), 0.5)
+    return Image.composite(Image.new("RGB", (N, N), strong), Image.new("RGB", (N, N), light), both)
+
+
+# Metade azul, metade laranja.
+BACK = slope((98, 134, 172), (46, 72, 110))
+BACK.paste(slope((208, 142, 116), (160, 86, 62)).crop((N // 2, 0, N, N)), (N // 2, 0))
 
 
 def headset(band, cup, radius, middle):
@@ -61,21 +66,19 @@ def draw(size):
     image.paste(BACK, (0, 0), TILE)
     if size <= 24:
         # Pequeno, a onda viraria borrão: fica só o headset, mais grosso.
-        put(image, headset(112, (220, 330), 296, 500))
+        shape = headset(120, (230, 330), 290, 500)
     else:
-        line = wave(212, 812, 800)
-        m, d = mask()
-        d.polygon(line + [(812, 850), (212, 850)], fill=255)
-        glow, g = mask()
-        for y in range(N):
-            g.line((0, y, N, y), fill=max(0, min(255, int(255 * (1 - (y - 480) / 370)))))
-        put(image, ImageChops.multiply(m, glow), 0.6)
-        m, d = mask()
-        width = 48 if size <= 48 else 38
-        for x, y in line:
+        shape = headset(84 if size <= 48 else 74, (176, 300), 300, 490)
+        d, width = ImageDraw.Draw(shape), 48 if size <= 48 else 40
+        for x, y in wave(212, 812, 800):
             d.ellipse((x - width / 2, y - width / 2, x + width / 2, y + width / 2), fill=255)
-        put(image, m)
-        put(image, headset(84 if size <= 48 else 74, (176, 300), 300, 490))
+        shadow = Image.new("RGBA", (N, N), (10, 20, 60, 0))
+        soft = ImageChops.multiply(ImageChops.offset(shape, 0, 16).filter(ImageFilter.GaussianBlur(20)), TILE)
+        shadow.putalpha(soft.point(lambda v: int(v * 0.28)))
+        image.alpha_composite(shadow)
+    front = WHITE.convert("RGBA")
+    front.putalpha(shape)
+    image.alpha_composite(front)
     return image.resize((size, size), Image.LANCZOS)
 
 

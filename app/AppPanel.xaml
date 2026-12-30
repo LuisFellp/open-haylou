@@ -11,10 +11,15 @@
       <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Tema'}" /><TextBlock Text="{local:Tr Key='O preto apaga os pixels do fundo em telas OLED.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
       <ComboBox x:Name="ThemeBox" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Tema'}" SelectionChanged="Theme_SelectionChanged" />
     </Grid>
-    <Grid Style="{StaticResource Row}" BorderThickness="0">
+    <Grid Style="{StaticResource Row}">
       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
       <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Cor de destaque'}" /><TextBlock Text="{local:Tr Key='O tom se ajusta para o texto continuar legível.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
       <ComboBox x:Name="AccentBox" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Cor de destaque'}" SelectionChanged="Accent_SelectionChanged" />
+    </Grid>
+    <Grid Style="{StaticResource Row}" BorderThickness="0">
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Cor da capa'}" /><TextBlock Text="{local:Tr Key='Usa a cor da música que está tocando. Sem capa, vale a cor acima.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+      <ToggleSwitch x:Name="CoverAccent" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Cor da capa'}" Toggled="Cover_Toggled" />
     </Grid>
     <TextBlock Text="{local:Tr Key='No Windows'}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,24,0,4" />
     <Grid Style="{StaticResource Row}">

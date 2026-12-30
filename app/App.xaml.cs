@@ -19,6 +19,10 @@ public partial class App : Application
     CallWatch? _calls;
     UsageClock? _usage;
     bool _warned, _connected;
+    Windows.UI.Color? _cover;
+    DispatcherQueueTimer? _fade;
+    (Windows.UI.Color OnDark, Windows.UI.Color OnLight) _tones = Accent.Tones(Accent.Of(Settings.Accent));
+    Windows.UI.Color _painted = Accent.Of(Settings.Accent);
 
     public App()
     {
@@ -39,7 +43,7 @@ public partial class App : Application
 
         Log.Start();
         var ui = DispatcherQueue.GetForCurrentThread();
-        Accent.Apply(Settings.Accent);
+        Accent.Apply(_painted);
         _main = new MainWindow();
         _tray = new Tray(ShowMain, Quit);
         ThreadPool.RegisterWaitForSingleObject(show, (_, _) => ui.TryEnqueue(ShowMain), null, -1, false);
@@ -62,7 +66,52 @@ public partial class App : Application
     {
         Settings.Accent = code;
         Settings.Save();
-        Accent.Apply(code);
+        Paint();
+    }
+
+    // Nulo volta para a cor escolhida.
+    public void SetCover(Windows.UI.Color? color)
+    {
+        _cover = color;
+        Paint();
+    }
+
+    public void UseCover(bool on)
+    {
+        Settings.CoverAccent = on;
+        Settings.Save();
+        _main!.TintFromCover();
+    }
+
+    void Paint()
+    {
+        var color = _cover ?? Accent.Of(Settings.Accent);
+        if (color == _painted) return;
+        _painted = color;
+        _fade?.Stop();
+        if (!_main!.CanFade) { Finish(); return; }
+        // A cor desliza de onde estiver até a nova. Se outra chegar no meio, parte dali.
+        const double length = 0.7;
+        var (from, to, start) = (_tones, Accent.Tones(color), System.Diagnostics.Stopwatch.GetTimestamp());
+        _fade = _main.DispatcherQueue.CreateTimer();
+        _fade.Interval = TimeSpan.FromMilliseconds(16);
+        _fade.Tick += (timer, _) =>
+        {
+            var t = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalSeconds / length;
+            if (t >= 1) { timer.Stop(); Finish(); return; }
+            t = t * t * (3 - 2 * t);
+            _tones = (Accent.Mix(from.OnDark, to.OnDark, t), Accent.Mix(from.OnLight, to.OnLight, t));
+            Accent.Brush(_tones.OnDark, _tones.OnLight);
+            _main.Tint();
+        };
+        _fade.Start();
+    }
+
+    // Recarregar o tema acerta o que não é pincel nosso, como a seleção de texto.
+    void Finish()
+    {
+        _tones = Accent.Tones(_painted);
+        Accent.Apply(_painted);
         _main!.RefreshColors();
         _tray!.RefreshColors();
     }
