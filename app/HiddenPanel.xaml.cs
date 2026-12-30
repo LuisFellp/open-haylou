@@ -16,7 +16,7 @@ public sealed partial class HiddenPanel : UserControl
     [
         new("Desligamento automático", "O S40 recusou nos nossos testes.", false, 0x00, 0x05, [("Nunca", 255), ("30 minutos", 1), ("1 hora", 2), ("3 horas", 6), ("5 horas", 10)]),
         new("Pausar ao tirar da cabeça", "O S40 recusou nos nossos testes.", false, 0x06, 0x0A, Switch),
-        new("Detecção de uso", "Talvez perceba quando o fone está na cabeça.", false, 0x0D, 0x15, Switch),
+        new("Detecção de uso", "O S40 recusou nos nossos testes.", false, 0x0D, 0x15, Switch),
         new("Anti-vazamento de som", "O S40 recusou nos nossos testes.", false, 0x07, 0x0F, Switch),
         new("Modo sono", "Efeito desconhecido.", true, 0x0F, 0x0F, Switch),
         new("Atender chamadas sozinho", "Efeito desconhecido.", true, 0x03, 0x03, Switch),
@@ -36,18 +36,18 @@ public sealed partial class HiddenPanel : UserControl
         InitializeComponent();
         foreach (var o in Options)
         {
-            var note = new TextBlock { Text = o.Hint, Style = (Style)Application.Current.Resources["Hint"], TextWrapping = TextWrapping.Wrap };
-            var box = new ComboBox { Width = 184, VerticalAlignment = VerticalAlignment.Center, ItemsSource = o.Values.Select(v => v.Name).ToArray(), PlaceholderText = "Sem leitura", IsEnabled = false };
-            AutomationProperties.SetName(box, o.Name);
+            var note = new TextBlock { Text = T(o.Hint), Style = (Style)Application.Current.Resources["Hint"], TextWrapping = TextWrapping.Wrap };
+            var box = new ComboBox { Width = 184, VerticalAlignment = VerticalAlignment.Center, ItemsSource = o.Values.Select(v => T(v.Name)).ToArray(), PlaceholderText = T("Sem leitura"), IsEnabled = false };
+            AutomationProperties.SetName(box, T(o.Name));
             box.SelectionChanged += async (_, _) => await ChangedAsync(o);
             var row = new Grid { Style = (Style)Application.Current.Resources["Row"], ColumnDefinitions = { new(), new() { Width = GridLength.Auto } } };
-            row.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { new TextBlock { Text = o.Name, TextWrapping = TextWrapping.Wrap }, note } });
+            row.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { new TextBlock { Text = T(o.Name), TextWrapping = TextWrapping.Wrap }, note } });
             Grid.SetColumn(box, 1);
             row.Children.Add(box);
             Rows.Children.Add(row);
             _rows[o] = (box, note);
         }
-        Function.ItemsSource = Functions.Select(f => f.Name).ToArray();
+        Function.ItemsSource = Functions.Select(f => T(f.Name)).ToArray();
         ShowUndo();
     }
 
@@ -67,12 +67,12 @@ public sealed partial class HiddenPanel : UserControl
         _loading = true;
         var (box, _) = _rows[o];
         box.IsEnabled = value is not null;
-        box.PlaceholderText = value is null ? "Sem leitura" : $"Valor {value}";
+        box.PlaceholderText = value is null ? T("Sem leitura") : T("Valor {0}", value);
         box.SelectedIndex = Array.FindIndex(o.Values, v => v.Value == value);
         _loading = false;
     }
 
-    static string NameOf(Hidden o, int? value) => o.Values.Where(v => v.Value == value).Select(v => v.Name).FirstOrDefault() ?? (value is null ? "sem leitura" : $"valor {value}");
+    static string NameOf(Hidden o, int? value) => o.Values.Where(v => v.Value == value).Select(v => T(v.Name)).FirstOrDefault() ?? (value is null ? T("Sem leitura") : T("Valor {0}", value));
 
     async Task ChangedAsync(Hidden o)
     {
@@ -81,14 +81,14 @@ public sealed partial class HiddenPanel : UserControl
         var wanted = o.Values[box.SelectedIndex].Value;
         await Task.Yield();
         box.IsEnabled = false;
-        note.Text = "Enviando ao headset.";
+        note.Text = T("Enviando ao headset.");
         if (await ReadAsync(o) is { } before && S.HiddenBefore.TryAdd(o.Name, before)) S.Save();
         var accepted = await WriteAsync(o, wanted);
         var now = await ReadAsync(o);
-        note.Text = !accepted ? "O headset recusou ou não respondeu."
-            : now is null ? "Enviado, mas o headset não informou o resultado."
-            : now == wanted ? "O headset guardou a mudança. Veja se algo mudou no uso."
-            : $"O headset ignorou: continua em \"{NameOf(o, now)}\".";
+        note.Text = !accepted ? T("O headset recusou ou não respondeu.")
+            : now is null ? T("Enviado, mas o headset não informou o resultado.")
+            : now == wanted ? T("O headset guardou a mudança. Veja se algo mudou no uso.")
+            : T("O headset ignorou: continua em \"{0}\".", NameOf(o, now));
         if (now is { } n && S.HiddenBefore.TryGetValue(o.Name, out var first) && first == n && S.HiddenBefore.Remove(o.Name)) S.Save();
         Show(o, now);
         ShowUndo();
@@ -97,7 +97,7 @@ public sealed partial class HiddenPanel : UserControl
     void ShowUndo()
     {
         UndoButton.IsEnabled = S.HiddenBefore.Count > 0;
-        UndoNote.Text = S.HiddenBefore.Count > 0 ? "Mudadas: " + string.Join(", ", S.HiddenBefore.Keys) + "." : "Nenhuma opção oculta foi mudada.";
+        UndoNote.Text = S.HiddenBefore.Count > 0 ? T("Mudadas: {0}.", string.Join(", ", S.HiddenBefore.Keys.Select(k => T(k)))) : T("Nenhuma opção oculta foi mudada.");
     }
 
     async void Undo_Click(object sender, RoutedEventArgs e)
@@ -109,7 +109,7 @@ public sealed partial class HiddenPanel : UserControl
             await WriteAsync(o, (byte)before);
             var now = await ReadAsync(o);
             Show(o, now);
-            _rows[o].Note.Text = now == before ? "De volta ao que estava." : "Não voltou. Tente de novo.";
+            _rows[o].Note.Text = now == before ? T("De volta ao que estava.") : T("Não voltou. Tente de novo.");
             if (now == before) S.HiddenBefore.Remove(o.Name);
         }
         S.Save();
@@ -122,15 +122,15 @@ public sealed partial class HiddenPanel : UserControl
     {
         var dialog = new ContentDialog
         {
-            XamlRoot = XamlRoot, Title = "Mudar a função dos botões?",
-            Content = new TextBlock { Text = "O headset não informa a função atual, então o app não consegue voltar atrás. Isto ainda não foi testado no S40.", TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = "Enviar mesmo assim", CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Close,
+            XamlRoot = XamlRoot, Title = T("Mudar a função dos botões?"),
+            Content = new TextBlock { Text = T("O headset não informa a função atual, então o app não consegue voltar atrás. Isto ainda não foi testado no S40."), TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = T("Enviar mesmo assim"), CloseButtonText = T("Cancelar"), DefaultButton = ContentDialogButton.Close,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         var f = Functions[Function.SelectedIndex].Code;
         // Tipo de toque, lado esquerdo e lado direito.
         var ok = await H.WriteConfigAsync(0x02, (byte)(Gesture.SelectedIndex + 1), f, f);
         var now = await H.ReadConfigAsync(0x02);
-        ButtonNote.Text = (ok ? "Enviado. Teste os botões." : "O headset recusou ou não respondeu.") + (now is { Length: > 0 } ? " Leitura: " + Convert.ToHexString(now) + "." : "");
+        ButtonNote.Text = (ok ? T("Enviado. Teste os botões.") : T("O headset recusou ou não respondeu.")) + (now is { Length: > 0 } ? " " + T("Leitura: {0}.", Convert.ToHexString(now)) : "");
     }
 }

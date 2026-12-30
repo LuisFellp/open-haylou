@@ -87,7 +87,7 @@ public sealed partial class MainWindow : Window
                 Orientation = Orientation.Vertical, Minimum = -Eq.MaxGain, Maximum = Eq.MaxGain, StepFrequency = 0.5, SmallChange = 0.5, LargeChange = 1,
                 Height = BandHeight, HorizontalAlignment = HorizontalAlignment.Center, Value = 0, ThumbToolTipValueConverter = new GainConverter(),
             };
-            AutomationProperties.SetName(s, f < 1000 ? $"{f} hertz" : $"{f / 1000} quilohertz");
+            AutomationProperties.SetName(s, f < 1000 ? $"{f} Hz" : $"{f / 1000} kHz");
             s.ValueChanged += Band_ValueChanged;
             Grid.SetColumn(s, i);
             Bands.Children.Add(_bands[i] = s);
@@ -106,19 +106,32 @@ public sealed partial class MainWindow : Window
 
         _rendering = true;
         NameText.Text = H.Name;
-        AutomationProperties.SetName(RenameButton, "Renomear " + H.Name);
-        BatteryText.Text = H.Battery >= 0 ? $"{H.Battery}% de bateria" : "";
+        AutomationProperties.SetName(RenameButton, T("Renomear {0}", H.Name));
+        BatteryText.Text = H.Battery >= 0 ? T("{0}% de bateria", H.Battery) : "";
         var noise = H.Get(Status.Noise);
         Bar.Show(noise);
         // Desativar em vez de esconder: a tela não pula quando o modo muda.
         AncLevel.IsEnabled = Wind.IsEnabled = noise == 1;
-        AncNote.Visibility = WindNote.Visibility = noise == 1 ? Visibility.Collapsed : Visibility.Visible;
+        AncNote.Text = noise == 1 ? T("Três níveis") : T("Disponível no modo ANC");
+        WindNote.Text = noise == 1 ? T("Para usar na rua") : T("Disponível no modo ANC");
         if (!_sendLevel.IsRunning) AncLevel.Value = Math.Clamp(H.AncLevel, 1, 3);
         Wind.IsOn = H.Get(Status.Wind) == 1;
         Spatial.SelectedIndex = Index(Status.Spatial, 3);
-        Scene.SelectedIndex = Index(Status.Scene, 2);
+        SpatialNote.Text = H.Get(Status.Spatial) switch
+        {
+            0 => T("O som acompanha sua cabeça"),
+            1 => T("A direção do som fica fixa"),
+            _ => H.Get(Status.Ldac) == 1 ? T("Ligar desliga o LDAC") : T("Som em volta da cabeça"),
+        };
+        Scene.SelectedIndex = Index(Status.Scene, 3);
         Scene.IsEnabled = H.Get(Status.Spatial) is 0 or 1;
-        SceneNote.Visibility = Scene.IsEnabled ? Visibility.Collapsed : Visibility.Visible;
+        SceneNote.Text = !Scene.IsEnabled ? T("Disponível com o áudio espacial ligado") : H.Get(Status.Scene) switch
+        {
+            0 => T("Mais agudo e espalhado"),
+            1 => T("Parecido com Música"),
+            2 => T("Menos agudo e espalhado"),
+            _ => T("Tipo de efeito"),
+        };
         Gaming.IsOn = H.Get(Status.Gaming) == 1;
         Ldac.IsOn = H.Get(Status.Ldac) == 1;
         Multipoint.IsOn = H.Get(Status.Multipoint) == 1;
@@ -136,22 +149,22 @@ public sealed partial class MainWindow : Window
         CodecChoice.IsEnabled = !_switching;
         if (!_switching) CodecChoice.SelectedIndex = sbc ? 1 : 0;
         CodecChoiceNote.Text = _switching
-            ? "Trocando. O Bluetooth volta em alguns segundos."
-            : "Vale para todos os fones do PC. Trocar reinicia o Bluetooth.";
+            ? T("Trocando. Aguarde alguns segundos.")
+            : T("Trocar reinicia o Bluetooth.");
         var running = m.State is MeterState.Asking or MeterState.Listening;
-        CodecButton.Content = running ? "Parar" : "Medir";
+        CodecButton.Content = running ? T("Parar") : T("Medir");
         CodecRate.Text = m.Reading is { BitsPerSecond: > 0 } r ? $"{r.Format?.Codec} {r.BitsPerSecond / 1000.0:0} kbps".Trim() : "";
         CodecNote.Text = m.State switch
         {
-            MeterState.Asking => "Confirme na janela do Windows.",
+            MeterState.Asking => T("Confirme na janela do Windows."),
             MeterState.Listening when m.Reading is { Format: { } f } =>
-                $"{f.Hz / 1000.0:0.#} kHz, {(f.Channels == 1 ? "mono" : "estéreo")}. Média de 3 segundos.",
-            MeterState.Listening when m.Reading is not null => "Há som passando, mas não dá para identificar o codec.",
-            MeterState.Listening when sbc => "SBC não tem leitura: quem codifica é o chip Bluetooth.",
-            MeterState.Listening => "Nada tocando. Chamadas não aparecem aqui.",
-            MeterState.Denied => "Sem a permissão de administrador não dá para medir.",
-            MeterState.Failed => "A medição parou. Tente de novo.",
-            _ => "Medir pede permissão de administrador.",
+                T("{0} kHz, {1}. Média de 3 segundos.", $"{f.Hz / 1000.0:0.#}", f.Channels == 1 ? "mono" : T("estéreo")),
+            MeterState.Listening when m.Reading is not null => T("Há som passando, mas não dá para identificar o codec."),
+            MeterState.Listening when sbc => T("SBC não tem leitura: quem codifica é o chip Bluetooth."),
+            MeterState.Listening => T("Nada tocando. Chamadas não aparecem aqui."),
+            MeterState.Denied => T("Sem a permissão de administrador não dá para medir."),
+            MeterState.Failed => T("A medição parou. Tente de novo."),
+            _ => T("Medir pede permissão de administrador."),
         };
     }
 
@@ -172,8 +185,8 @@ public sealed partial class MainWindow : Window
         var result = await CodecSwitch.ChangeAsync(sbc);
         _switching = false;
         RenderCodec();
-        if (result == ElevatedResult.Denied) Say(InfoBarSeverity.Warning, "Codec não trocado. O Windows só permite essa mudança com permissão de administrador.");
-        if (result == ElevatedResult.Failed) Say(InfoBarSeverity.Error, "Não foi possível trocar o codec. Veja se o Bluetooth do PC está ligado e tente de novo.");
+        if (result == ElevatedResult.Denied) Say(InfoBarSeverity.Warning, T("Codec não trocado. O Windows só permite essa mudança com permissão de administrador."));
+        if (result == ElevatedResult.Failed) Say(InfoBarSeverity.Error, T("Não foi possível trocar o codec. Veja se o Bluetooth do PC está ligado e tente de novo."));
     }
 
     static int Index(Status s, int count) => H.Get(s) is { } v && v < count ? v : -1;
@@ -184,9 +197,9 @@ public sealed partial class MainWindow : Window
         RetryButton.Visibility = H.State == LinkState.Searching ? Visibility.Collapsed : Visibility.Visible;
         (OfflineTitle.Text, OfflineText.Text) = H.State switch
         {
-            LinkState.Searching => ("Procurando o headset", "Isso leva alguns segundos."),
-            LinkState.Busy => ("Outro app está usando o headset", "Ele só conversa com um app por vez. Feche o Haylou Sound e esta tela muda sozinha."),
-            _ => ("Headset desconectado", "Ligue o S40 e conecte ele ao Windows pelo Bluetooth. Esta tela muda sozinha quando ele aparecer."),
+            LinkState.Searching => (T("Procurando o headset"), T("Isso leva alguns segundos.")),
+            LinkState.Busy => (T("Outro app está usando o headset"), T("Ele só conversa com um app por vez. Feche o Haylou Sound e esta tela muda sozinha.")),
+            _ => (T("Headset desconectado"), T("Ligue o S40 e conecte ele ao Windows pelo Bluetooth. Esta tela muda sozinha quando ele aparecer.")),
         };
     }
 
@@ -197,13 +210,15 @@ public sealed partial class MainWindow : Window
         Bands.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
         double[] db;
         double low = -Eq.MaxGain, high = Eq.MaxGain;
-        SaveCurve.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
-        DeleteCurve.Visibility = choice?.Saved == true ? Visibility.Visible : Visibility.Collapsed;
+        SaveCurve.IsEnabled = custom;
+        // A curva das predefinições só existe dentro do headset, então não há o que exportar.
+        ExportCurve.IsEnabled = custom || choice?.Curve is not null;
+        DeleteCurve.IsEnabled = choice?.Saved == true;
         if (custom)
         {
             LoadBands(choice!);
             db = Eq.Smooth([.. _bands.Select(b => b.Value)], Points);
-            StageNote.Text = "Arraste os pontos, ou use Tab e as setas. De -6 a +6 dB.";
+            StageNote.Text = T("Arraste os pontos, ou use Tab e as setas. De -6 a +6 dB.");
         }
         else if (choice?.Curve is { } curve)
         {
@@ -211,14 +226,14 @@ public sealed partial class MainWindow : Window
             var middle = db.Where((_, i) => Eq.FrequencyAt(i / (Points - 1.0)) is > 40 and < 16000).ToArray();
             low = Math.Min(middle.Min(), -1);
             high = Math.Max(middle.Max(), 1);
-            StageNote.Text = $"Vai de {low:+0;-0;0} a {high:+0;-0;0} dB. Para mexer nos pontos, escolha Personalizado.";
+            StageNote.Text = T("Vai de {0} a {1} dB. Para mexer nos pontos, escolha Personalizado.", $"{low:+0;-0;0}", $"{high:+0;-0;0}");
         }
         else
         {
             db = Eq.Smooth(Eq.Sketch(choice?.Preset), Points);
             StageNote.Text = choice is null
-                ? "Curva enviada por outro app. O desenho é ilustrativo: o headset não informa a curva real."
-                : "O desenho é ilustrativo: o headset não informa a curva real desta predefinição.";
+                ? T("Curva enviada por outro app. O desenho é ilustrativo: o headset não informa a curva real.")
+                : T("O desenho é ilustrativo: o headset não informa a curva real desta predefinição.");
         }
         // O desenho ilustrativo não tem escala: nem linha do zero, nem frequências.
         ZeroLine.Visibility = BandLabels.Visibility = choice?.Curve is not null || custom ? Visibility.Visible : Visibility.Collapsed;
@@ -278,8 +293,8 @@ public sealed partial class MainWindow : Window
     {
         if (_userSized || Root.XamlRoot is null || e.NewSize.Height <= 0) return;
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
-        var extra = Page.ActualHeight + TitleBarArea.ActualHeight - Root.ActualHeight;
-        var height = Math.Min(AppWindow.Size.Height + (int)Math.Ceiling(extra * Root.XamlRoot.RasterizationScale), area.Height);
+        var content = (int)Math.Ceiling((e.NewSize.Height + TitleBarArea.ActualHeight) * Root.XamlRoot.RasterizationScale);
+        var height = Math.Min(content + AppWindow.Size.Height - AppWindow.ClientSize.Height, area.Height);
         if (height == AppWindow.Size.Height) return;
         _fitted = new(AppWindow.Size.Width, height);
         var top = Math.Max(area.Y, Math.Min(AppWindow.Position.Y, area.Y + area.Height - height));
@@ -293,15 +308,24 @@ public sealed partial class MainWindow : Window
         var narrow = Root.ActualWidth < 760;
         Lists.ColumnDefinitions[1].Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
         Lists.ColumnSpacing = narrow ? 0 : 48;
-        Grid.SetColumn(SecondColumn, narrow ? 0 : 1);
-        Grid.SetRow(SecondColumn, narrow ? 1 : 0);
+        // Cada par divide a mesma linha da grade, então os títulos ficam sempre na mesma altura.
+        Place(SoundSection, 1, 0);
+        Place(CodecSection, narrow ? 2 : 0, narrow ? 0 : 1);
+        Place(HeadsetSection, narrow ? 3 : 1, narrow ? 0 : 1);
+
+        static void Place(FrameworkElement section, int row, int column)
+        {
+            Grid.SetRow(section, row);
+            Grid.SetColumn(section, column);
+            section.Margin = new(0, row == 0 ? 0 : 36, 0, 0);
+        }
     }
 
     async Task Do(Task<bool> action)
     {
         var ok = await action;
         if (ok) { if (Notice.Severity == InfoBarSeverity.Error) Notice.IsOpen = false; }
-        else if (H.State == LinkState.Connected) Say(InfoBarSeverity.Error, "O headset não aceitou a mudança. Tente de novo.");
+        else if (H.State == LinkState.Connected) Say(InfoBarSeverity.Error, T("O headset não aceitou a mudança. Tente de novo."));
         Render();
     }
 
@@ -362,34 +386,92 @@ public sealed partial class MainWindow : Window
     async void SaveCurve_Click(object sender, RoutedEventArgs e)
     {
         double[] gains = [.. _bands.Select(b => b.Value)];
-        var box = new TextBox { MaxLength = 24, Header = "Nome da curva" };
+        var q = EqBox.SelectedItem is EqChoice from ? Equalizer.Q(from) : Eq.DefaultQ;
+        var box = new TextBox { MaxLength = 24, Header = T("Nome da curva") };
         var dialog = new ContentDialog
         {
-            XamlRoot = Root.XamlRoot, Title = "Salvar curva", Content = box, IsPrimaryButtonEnabled = false,
-            PrimaryButtonText = "Salvar curva", CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = Root.XamlRoot, Title = T("Salvar curva"), Content = box, IsPrimaryButtonEnabled = false,
+            PrimaryButtonText = T("Salvar curva"), CloseButtonText = T("Cancelar"), DefaultButton = ContentDialogButton.Primary,
         };
         box.TextChanged += (_, _) =>
         {
             var name = box.Text.Trim();
-            var used = Equalizer.All.Any(c => c.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase));
-            box.Description = used ? "Já existe uma curva com este nome." : "";
+            var used = IsUsed(name);
+            box.Description = used ? T("Já existe uma curva com este nome.") : "";
             dialog.IsPrimaryButtonEnabled = name.Length > 0 && !used;
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
-        var saved = new EqChoice(box.Text.Trim(), Saved: true);
-        S.Curves.Add(new() { Name = saved.Name, Gains = gains });
+        await AddCurveAsync(box.Text.Trim(), gains, q);
+    }
+
+    static bool IsUsed(string name) => Equalizer.All.Any(c => c.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase) || c.ToString().Equals(name, StringComparison.CurrentCultureIgnoreCase));
+
+    async Task AddCurveAsync(string name, double[] gains, double q)
+    {
+        var saved = new EqChoice(name, Saved: true);
+        S.Curves.Add(new() { Name = name, Gains = gains, Q = q });
         S.Save();
         FillEq(saved);
         await Do(Equalizer.ApplyAsync(saved));
     }
+
+    async void ImportCurve_Click(object sender, RoutedEventArgs e)
+    {
+        var picker = new Microsoft.Windows.Storage.Pickers.FileOpenPicker(AppWindow.Id);
+        picker.FileTypeFilter.Add(".txt");
+        if (await picker.PickSingleFileAsync() is { Path: { Length: > 0 } path }) await ImportAsync(path);
+    }
+
+    async Task ImportAsync(string path)
+    {
+        (double[] Gains, double Q, bool Fitted)? read = null;
+        try { if (new FileInfo(path).Length < 1_000_000) read = EqFile.Import(await File.ReadAllTextAsync(path)); }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Log.Write("importar: " + x.Message); }
+        if (read is not { } curve)
+        {
+            Say(InfoBarSeverity.Error, T("Não achei uma curva neste arquivo. Use um .txt do Equalizer APO ou do AutoEq, com GraphicEQ ou Filter."));
+            return;
+        }
+        var name = Path.GetFileNameWithoutExtension(path).Replace(" GraphicEQ", "").Replace(" ParametricEQ", "").Trim();
+        if (name.Length > 24) name = name[..24].Trim();
+        if (name.Length == 0) name = T("Curva");
+        var unique = name;
+        for (var i = 2; IsUsed(unique); i++) unique = $"{name} {i}";
+        await AddCurveAsync(unique, curve.Gains, curve.Q);
+        if (Notice.IsOpen && Notice.Severity == InfoBarSeverity.Error) return;
+        Say(InfoBarSeverity.Success, T("Curva importada: {0}.", unique) + (curve.Fitted ? " " + T("Ela passava de 6 dB, então foi ajustada ao limite do headset.") : ""));
+    }
+
+    async void ExportCurve_Click(object sender, RoutedEventArgs e)
+    {
+        if (EqBox.SelectedItem is not EqChoice c) return;
+        var text = c.IsCustom
+            ? EqFile.Export(c.ToString(), [.. _bands.Select(b => b.Value)], Equalizer.Q(c))
+            : EqFile.ExportResponse(c.ToString(), Eq.Response(c.Curve!, Eq.Frequencies));
+        var picker = new Microsoft.Windows.Storage.Pickers.FileSavePicker(AppWindow.Id) { SuggestedFileName = string.Concat(c.ToString().Split(Path.GetInvalidFileNameChars())), DefaultFileExtension = ".txt" };
+        picker.FileTypeChoices.Add("Equalizer APO", [".txt"]);
+        if (await picker.PickSaveFileAsync() is not { Path: { Length: > 0 } path }) return;
+        try
+        {
+            await File.WriteAllTextAsync(path, text);
+            Say(InfoBarSeverity.Success, T("Curva exportada: {0}.", Path.GetFileName(path)));
+        }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException)
+        {
+            Log.Write("exportar: " + x.Message);
+            Say(InfoBarSeverity.Error, T("Não foi possível salvar o arquivo. Escolha outra pasta e tente de novo."));
+        }
+    }
+
+    public void RefreshColors() => Accent.Refresh(Root);
 
     async void DeleteCurve_Click(object sender, RoutedEventArgs e)
     {
         if (EqBox.SelectedItem is not EqChoice { Saved: true } c) return;
         var dialog = new ContentDialog
         {
-            XamlRoot = Root.XamlRoot, Title = $"Apagar a curva {c.Name}?", Content = "O som do headset passa para Personalizado.",
-            PrimaryButtonText = "Apagar curva", CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Close,
+            XamlRoot = Root.XamlRoot, Title = T("Apagar a curva {0}?", c.Name), Content = T("O som do headset passa para Personalizado."),
+            PrimaryButtonText = T("Apagar curva"), CloseButtonText = T("Cancelar"), DefaultButton = ContentDialogButton.Close,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         _sendEq.Stop();
@@ -406,7 +488,7 @@ public sealed partial class MainWindow : Window
         RenderGames();
     }
 
-    void RenderGames() => GamesNote.Text = S.Games.Count == 0 ? "Ligam o modo jogo sozinhos ao abrir." : string.Join(", ", S.Games.Select(g => g.Process)) + ".";
+    void RenderGames() => GamesNote.Text = S.Games.Count == 0 ? T("Ligam o modo jogo sozinhos ao abrir.") : string.Join(", ", S.Games.Select(g => g.Process)) + ".";
 
     void RenderMic()
     {
@@ -428,16 +510,16 @@ public sealed partial class MainWindow : Window
         var result = await HandsFree.ChangeAsync(H.Address, on);
         _micBusy = false;
         RenderMic();
-        if (result == ElevatedResult.Denied) Say(InfoBarSeverity.Warning, "Microfone não alterado. O Windows só permite essa mudança com permissão de administrador.");
-        if (result == ElevatedResult.Failed) Say(InfoBarSeverity.Error, "Não foi possível mudar o microfone. Veja se o headset está conectado e tente de novo.");
+        if (result == ElevatedResult.Denied) Say(InfoBarSeverity.Warning, T("Microfone não alterado. O Windows só permite essa mudança com permissão de administrador."));
+        if (result == ElevatedResult.Failed) Say(InfoBarSeverity.Error, T("Não foi possível mudar o microfone. Veja se o headset está conectado e tente de novo."));
     }
 
     async void Hidden_Expanding(Expander sender, ExpanderExpandingEventArgs args) => await HiddenOptions.LoadAsync();
 
     public void OfferUpdate(string version)
     {
-        Say(InfoBarSeverity.Informational, $"A versão {version} do app está disponível.");
-        Notice.ActionButton = new HyperlinkButton { Content = "Ver no GitHub", NavigateUri = new(Updates.Page) };
+        Say(InfoBarSeverity.Informational, T("A versão {0} do app está disponível.", version));
+        Notice.ActionButton = new HyperlinkButton { Content = T("Ver no GitHub"), NavigateUri = new(Updates.Page) };
     }
 
     void Band_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
@@ -450,7 +532,10 @@ public sealed partial class MainWindow : Window
     void AncLevel_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e) { if (!_rendering) _sendLevel?.Start(); }
     void Bar_Picked(byte mode) => Set(Option.Noise, Status.Noise, mode);
     void Wind_Toggled(object sender, RoutedEventArgs e) => Set(Option.Wind, Status.Wind, Wind.IsOn ? 1 : 0);
-    void Spatial_SelectionChanged(object sender, SelectionChangedEventArgs e) => Set(Option.Spatial, Status.Spatial, Spatial.SelectedIndex);
+    void Spatial_SelectionChanged(object sender, SelectionChangedEventArgs e) 
+    {
+        if (!_rendering && Spatial.SelectedIndex >= 0) _ = Do(H.SetSpatialAsync((byte)Spatial.SelectedIndex));
+    }
     void Scene_SelectionChanged(object sender, SelectionChangedEventArgs e) => Set(Option.Scene, Status.Scene, Scene.SelectedIndex);
     void Gaming_Toggled(object sender, RoutedEventArgs e) => Set(Option.Gaming, Status.Gaming, Gaming.IsOn ? 1 : 0);
     void Ldac_Toggled(object sender, RoutedEventArgs e) => Set(Option.Ldac, Status.Ldac, Ldac.IsOn ? 1 : 0);
@@ -462,24 +547,24 @@ public sealed partial class MainWindow : Window
         var play = Find.IsChecked == true;
         var ok = await H.FindAsync(play);
         if (!ok) Find.IsChecked = !play;
-        Find.Content = Find.IsChecked == true ? "Parar bipe" : "Tocar bipe";
+        Find.Content = Find.IsChecked == true ? T("Parar bipe") : T("Tocar bipe");
         await Do(Task.FromResult(ok));
     }
 
     async void Rename_Click(object sender, RoutedEventArgs e)
     {
-        var box = new TextBox { Text = H.Name, MaxLength = 24, Header = "Novo nome" };
+        var box = new TextBox { Text = H.Name, MaxLength = 24, Header = T("Novo nome") };
         box.SelectAll();
         var dialog = new ContentDialog
         {
-            XamlRoot = Root.XamlRoot, Title = "Renomear o headset", Content = box,
-            PrimaryButtonText = "Salvar nome", CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = Root.XamlRoot, Title = T("Renomear o headset"), Content = box,
+            PrimaryButtonText = T("Salvar nome"), CloseButtonText = T("Cancelar"), DefaultButton = ContentDialogButton.Primary,
         };
         box.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = box.Text.Trim().Length > 0;
         if (await dialog.ShowAsync() != ContentDialogResult.Primary || box.Text.Trim() == H.Name) return;
         var ok = await H.RenameAsync(box.Text.Trim());
         await Do(Task.FromResult(ok));
-        if (ok) Say(InfoBarSeverity.Success, "Nome salvo. Desligue e ligue o headset para ele aparecer.");
+        if (ok) Say(InfoBarSeverity.Success, T("Nome salvo. Desligue e ligue o headset para ele aparecer."));
     }
 
     [DllImport("user32.dll")] static extern uint GetDpiForWindow(nint h);

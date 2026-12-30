@@ -27,7 +27,7 @@ Quadro: `AA BB CC | C0=pedido 00=resposta | comando | tamanho (2 bytes) | [respo
 - Gaming mode, opção `05` (comando `08`, dados `02 05 valor`): ligado = `01`, desligado = `00`
 - Multipoint (dois aparelhos), opção `09` (comando `08`, dados `02 09 valor`): ligado = `01`, desligado = `00`
 - Áudio espacial, opção `0A` (comando `08`, dados `02 0A valor`): estático = `01`, dinâmico = `00`, desligado = `02` (cena já em música; a cena não gerou mensagem própria)
-- Cena do áudio espacial, opção `0B` (comando `08`, dados `02 0B valor`): corrida = `01`, música = `00`
+- Cena do áudio espacial, opção `0B` (comando `08`, dados `02 0B valor`): corrida = `01`, música = `00`, filme = `02`
 - Leitura de status (comando `09`, um bit por tipo). Relação observada com as opções; as marcadas (?) ainda são dedução:
   - tipo `12` = áudio espacial (era `02`, virou `01` ao escolher estático)
   - tipo `13` = cena (?), tipo `11` = multipoint (?), tipo `0B` = gaming mode (?), tipo `09` = modo de ruído (?), tipo `14` = vento (?)
@@ -114,3 +114,7 @@ Socket RFCOMM, serviço `0000fd3d-0000-1000-8000-00805f9b34fb`, sem autenticaç�
 - Botões (config 02): toque (1 duplo, 2 triplo, 3 longo), função esquerda, função direita. Funções: 0 assistente, 1 tocar/pausar, 2 anterior, 3 próxima, 4 volume +, 5 volume -, 6 ruído, 7 modo jogo, 255 nenhuma. Escrita NÃO testada no S40.
 - Anti-vazamento (`08` id 07): recusado pelo S40, continua 0.
 - Modo jogo e LDAC ficam ligados ao mesmo tempo no S40.
+- Detecção de uso (`08` id 0D): recusada pelo S40, continua 0. O estado de uso (`09` tipo 16) responde vazio.
+- Áudio espacial com LDAC ligado: o primeiro pedido só desliga o LDAC e reinicia a conexão (uns 3 s); é preciso pedir de novo.
+- Não há outros ajustes de áudio espacial no app original: só modo e cena.
+- Áudio espacial de ouvido, em um S40 (impressão de uma pessoa): no dinâmico, as três cenas seguem a cabeça e recentralizam rápido quando ela para, o que indica giroscópio. Música é mais aguda e espalhada que filme. Ao virar de costas, o som fica atrás. Corrida soa como música e dá uma falha em movimento muito rápido.

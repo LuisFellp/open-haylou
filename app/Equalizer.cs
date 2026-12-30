@@ -13,12 +13,14 @@ public static class Equalizer
 
     public static double[] Gains(EqChoice c) => S.Curves.FirstOrDefault(s => c.Saved && s.Name == c.Name)?.Gains ?? S.CustomGains;
 
+    public static double Q(EqChoice c) => S.Curves.FirstOrDefault(s => c.Saved && s.Name == c.Name)?.Q ?? Eq.DefaultQ;
+
     public static async Task<bool> ApplyAsync(EqChoice c)
     {
         if (c.Preset is { } preset) return await App.Headset.SetEqPresetAsync(preset);
         var before = S.LastCurve;
         S.LastCurve = c.Name;
-        var ok = await App.Headset.SendCurveAsync(c.Curve ?? Eq.CustomCurve(Gains(c)));
+        var ok = await App.Headset.SendCurveAsync(c.Curve ?? Eq.CustomCurve(Gains(c), Q(c)));
         if (!ok) S.LastCurve = before;
         S.Save();
         return ok;

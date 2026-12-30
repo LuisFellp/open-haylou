@@ -7,8 +7,9 @@ App não oficial para controlar o headset Haylou S40 pelo Windows 11, por Blueto
 ## O que faz
 
 - Equalizador com 10 bandas arrastáveis, as predefinições do headset e curvas salvas com nome
+- Importar e exportar curvas em `.txt`, no formato do Equalizer APO e do AutoEq
 - ANC (com força e redução de vento), adaptativo e transparência
-- Áudio espacial, modo jogo, LDAC e dois aparelhos
+- Áudio espacial (dinâmico ou estático, com as cenas Música, Corrida e Filme), modo jogo, LDAC e dois aparelhos
 - Modo jogo automático: liga quando um jogo da sua lista abre e devolve os ajustes quando ele fecha
 - Microfone do headset ligado ou desligado no Windows
 - Atalho de teclado para alternar entre ANC e transparência
@@ -18,6 +19,7 @@ App não oficial para controlar o headset Haylou S40 pelo Windows 11, por Blueto
 - Codec em uso e taxa real do som
 - Escolha entre AAC e SBC no Windows
 - Opções ocultas do headset (experimental)
+- Em português, inglês e espanhol, com cor de destaque à escolha
 
 ## Instalar
 
@@ -33,7 +35,8 @@ Requer Windows 11 de 64 bits (x64).
 
 - O headset conversa com um app por vez. Feche o Haylou Sound se ele estiver aberto no PC.
 - Fechar a janela deixa o app na bandeja. Para encerrar, use **Sair** no ícone.
-- O bipe de "Encontrar" vai ficando alto. Tire o headset da cabeça antes.
+- O bipe de "Encontrar" vai ficando alto.
+- **Áudio espacial:** ligar desliga o LDAC, e o headset reconecta em alguns segundos.
 - **LDAC:** o app liga o LDAC no headset, mas o driver de áudio do Windows não envia LDAC.
 - **Administrador:** só é pedido para medir o codec, porque isso lê o tráfego do Bluetooth, para trocar entre AAC e SBC e para ligar ou desligar o microfone.
 - **Trocar o codec** muda uma opção do driver do Windows (`BluetoothAacEnable`), vale para todos os fones do PC e desliga o Bluetooth por alguns segundos. Escolher AAC desfaz a mudança.

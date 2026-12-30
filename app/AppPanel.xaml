@@ -1,26 +1,36 @@
-<UserControl x:Class="S40.AppPanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<UserControl x:Class="S40.AppPanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:S40">
   <StackPanel>
     <Grid Style="{StaticResource Row}">
       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-      <StackPanel VerticalAlignment="Center"><TextBlock Text="Abrir com o Windows" /><TextBlock Text="Começa na bandeja, sem mostrar a janela." Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-      <ToggleSwitch x:Name="Start" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="Abrir com o Windows" Toggled="Start_Toggled" />
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Idioma'}" /><TextBlock Text="{local:Tr Key='Trocar reabre o app.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+      <ComboBox x:Name="Language" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Idioma'}" SelectionChanged="Language_SelectionChanged" />
     </Grid>
     <Grid Style="{StaticResource Row}">
       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-      <StackPanel VerticalAlignment="Center"><TextBlock Text="Aviso de bateria" /><TextBlock Text="Notificação do Windows quando a carga cair." Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-      <ComboBox x:Name="Battery" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="Aviso de bateria" SelectionChanged="Battery_SelectionChanged">
-        <x:String>Desligado</x:String><x:String>Em 10%</x:String><x:String>Em 20%</x:String><x:String>Em 30%</x:String>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Cor de destaque'}" /><TextBlock Text="{local:Tr Key='O tom se ajusta para o texto continuar legível.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+      <ComboBox x:Name="AccentBox" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Cor de destaque'}" SelectionChanged="Accent_SelectionChanged" />
+    </Grid>
+    <Grid Style="{StaticResource Row}">
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Abrir com o Windows'}" /><TextBlock Text="{local:Tr Key='Começa na bandeja, sem mostrar a janela.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+      <ToggleSwitch x:Name="Start" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Abrir com o Windows'}" Toggled="Start_Toggled" />
+    </Grid>
+    <Grid Style="{StaticResource Row}">
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Aviso de bateria'}" /><TextBlock Text="{local:Tr Key='Notificação do Windows quando a carga cair.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+      <ComboBox x:Name="Battery" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Aviso de bateria'}" SelectionChanged="Battery_SelectionChanged">
+        <ComboBoxItem Content="{local:Tr Key='Desligado'}" /><ComboBoxItem Content="{local:Tr Key='Em 10%'}" /><ComboBoxItem Content="{local:Tr Key='Em 20%'}" /><ComboBoxItem Content="{local:Tr Key='Em 30%'}" />
       </ComboBox>
     </Grid>
     <Grid Style="{StaticResource Row}">
       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-      <StackPanel VerticalAlignment="Center"><TextBlock Text="Atalho de ruído" /><TextBlock x:Name="KeyNote" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-      <ComboBox x:Name="Key" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="Atalho de ruído" SelectionChanged="Key_SelectionChanged" />
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Atalho de ruído'}" /><TextBlock x:Name="KeyNote" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+      <ComboBox x:Name="Key" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Atalho de ruído'}" SelectionChanged="Key_SelectionChanged" />
     </Grid>
     <Grid Style="{StaticResource Row}" BorderThickness="0">
       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-      <StackPanel VerticalAlignment="Center"><TextBlock Text="Avisar de versão nova" /><TextBlock Text="Consulta o GitHub uma vez por dia." Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-      <ToggleSwitch x:Name="Update" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="Avisar de versão nova" Toggled="Update_Toggled" />
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="{local:Tr Key='Avisar de versão nova'}" /><TextBlock Text="{local:Tr Key='Consulta o GitHub uma vez por dia.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+      <ToggleSwitch x:Name="Update" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Avisar de versão nova'}" Toggled="Update_Toggled" />
     </Grid>
   </StackPanel>
 </UserControl>

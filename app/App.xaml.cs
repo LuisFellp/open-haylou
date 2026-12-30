@@ -35,6 +35,7 @@ public partial class App : Application
         }
 
         var ui = DispatcherQueue.GetForCurrentThread();
+        Accent.Apply(Settings.Accent);
         _main = new MainWindow();
         _tray = new Tray(ShowMain, Quit);
         ThreadPool.RegisterWaitForSingleObject(show, (_, _) => ui.TryEnqueue(ShowMain), null, -1, false);
@@ -46,6 +47,15 @@ public partial class App : Application
         if (!Program.InTray) _main.Activate();
         Headset.Start();
         _ = CheckUpdatesAsync();
+    }
+
+    public void SetAccent(string code)
+    {
+        Settings.Accent = code;
+        Settings.Save();
+        Accent.Apply(code);
+        _main!.RefreshColors();
+        _tray!.RefreshColors();
     }
 
     public static bool UseNoiseKey() => _key!.Use(Settings.NoiseKey);
@@ -62,7 +72,7 @@ public partial class App : Application
         if (Headset.Battery > Settings.LowBattery + 5) _warned = false;
         if (_warned || Headset.Battery > Settings.LowBattery || Settings.LowBattery == 0) return;
         _warned = true;
-        _tray!.Notify("Bateria do headset em " + Headset.Battery + "%", "Carregue o " + Headset.Name + ".");
+        _tray!.Notify(T("Bateria do headset em {0}%", Headset.Battery), T("Carregue o {0}.", Headset.Name));
     }
 
     async Task CheckUpdatesAsync()
@@ -74,6 +84,18 @@ public partial class App : Application
     {
         _main!.AppWindow.Show();
         _main.Activate();
+    }
+
+    // Os textos são lidos quando a janela é criada, então trocar o idioma reabre o app.
+    public void Restart()
+    {
+        _tray!.Dispose();
+        Codec.Stop();
+        Headset.Stop();
+        _single!.ReleaseMutex();
+        _single.Dispose();
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true })?.Dispose();
+        Exit();
     }
 
     void Quit()

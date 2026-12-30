@@ -170,6 +170,26 @@ public sealed class Headset
         return ok;
     }
 
+    // Com o LDAC ligado, o primeiro pedido só desliga o LDAC e reinicia a conexão. O áudio espacial precisa ser pedido de novo.
+    public async Task<bool> SetSpatialAsync(byte value)
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            var sent = await SetAsync(Option.Spatial, Status.Spatial, value);
+            if (Get(Status.Ldac) != 1 || value == 2) return sent;
+            await Task.Delay(1200);
+            for (var i = 0; i < 20 && await ReadRawStatusAsync((byte)Status.Ldac) is null; i++)
+            {
+                RetryNow();
+                await Task.Delay(500);
+            }
+            await ReloadAsync();
+            Changed?.Invoke();
+            if (Get(Status.Spatial) == value) return true;
+        }
+        return false;
+    }
+
     // A tela mostra 1 a 3; o headset guarda ao contrário, 2 a 0.
     public async Task<bool> SetAncLevelAsync(int level)
     {

@@ -10,7 +10,7 @@
         <TextBlock x:Name="OfflineTitle" Style="{ThemeResource TitleTextBlockStyle}" TextWrapping="Wrap" />
         <TextBlock x:Name="OfflineText" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
         <ProgressBar x:Name="OfflineBusy" IsIndeterminate="True" />
-        <Button x:Name="RetryButton" Content="Procurar de novo" MinHeight="40" Click="Retry_Click" />
+        <Button x:Name="RetryButton" Content="{local:Tr Key='Procurar de novo'}" MinHeight="40" Click="Retry_Click" />
       </StackPanel>
     </Grid>
 
@@ -19,7 +19,7 @@
         <StackPanel MaxWidth="1008" Padding="24,4,24,16" Spacing="16">
           <Grid ColumnSpacing="24">
             <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-            <Button x:Name="RenameButton" Background="Transparent" BorderThickness="0" Padding="8,0" Margin="-8,0,0,0" HorizontalAlignment="Left" ToolTipService.ToolTip="Renomear" Click="Rename_Click">
+            <Button x:Name="RenameButton" Background="Transparent" BorderThickness="0" Padding="8,0" Margin="-8,0,0,0" HorizontalAlignment="Left" ToolTipService.ToolTip="{local:Tr Key='Renomear'}" Click="Rename_Click">
               <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <TextBlock x:Name="NameText" FontFamily="Segoe UI Variable Display" FontSize="32" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -32,13 +32,22 @@
           <Grid ColumnSpacing="24">
             <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="Equalizador" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+              <TextBlock Text="{local:Tr Key='Equalizador'}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
               <TextBlock x:Name="StageNote" Style="{StaticResource Hint}" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-              <Button x:Name="DeleteCurve" Content="Apagar" Click="DeleteCurve_Click" />
-              <Button x:Name="SaveCurve" Content="Salvar como" Click="SaveCurve_Click" />
-            <ComboBox x:Name="EqBox" Width="184" VerticalAlignment="Center" PlaceholderText="Curva de outro app" AutomationProperties.Name="Equalizador" SelectionChanged="Eq_SelectionChanged" />
+              <DropDownButton x:Name="CurveMenu" Content="{local:Tr Key='Curva'}">
+                <DropDownButton.Flyout>
+                  <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                    <MenuFlyoutItem x:Name="SaveCurve" Text="{local:Tr Key='Salvar como'}" Click="SaveCurve_Click" />
+                    <MenuFlyoutItem x:Name="ImportCurve" Text="{local:Tr Key='Importar'}" Click="ImportCurve_Click" />
+                    <MenuFlyoutItem x:Name="ExportCurve" Text="{local:Tr Key='Exportar'}" Click="ExportCurve_Click" />
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem x:Name="DeleteCurve" Text="{local:Tr Key='Apagar'}" Click="DeleteCurve_Click" />
+                  </MenuFlyout>
+                </DropDownButton.Flyout>
+              </DropDownButton>
+            <ComboBox x:Name="EqBox" Width="184" VerticalAlignment="Center" PlaceholderText="{local:Tr Key='Curva de outro app'}" AutomationProperties.Name="{local:Tr Key='Equalizador'}" SelectionChanged="Eq_SelectionChanged" />
             </StackPanel>
           </Grid>
         </StackPanel>
@@ -50,7 +59,7 @@
               <Path.Fill>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                   <GradientStop Color="{ThemeResource CopperColor}" Offset="0" />
-                  <GradientStop Color="#00C4632D" Offset="1" />
+                  <GradientStop Color="{ThemeResource CopperClearColor}" Offset="1" />
                 </LinearGradientBrush>
               </Path.Fill>
             </Path>
@@ -69,96 +78,92 @@
           <Grid x:Name="BandLabels" Height="20" Margin="0,244,0,0" VerticalAlignment="Top" />
         </Grid>
 
-        <Grid x:Name="Lists" MaxWidth="1008" Padding="24,20,24,0" ColumnSpacing="48" RowSpacing="36">
+        <Grid x:Name="Lists" MaxWidth="1008" Padding="24,20,24,36" ColumnSpacing="48">
+          <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
           <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
-          <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-          <StackPanel Spacing="36">
-            <StackPanel>
-              <TextBlock Text="Ruído" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
+          <StackPanel>
+              <TextBlock Text="{local:Tr Key='Ruído'}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
               <local:NoiseBar x:Name="Bar" Margin="0,4,0,0" Picked="Bar_Picked" />
               <StackPanel x:Name="AncPanel">
               <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Força do ANC" TextWrapping="Wrap" /><TextBlock x:Name="AncNote" Text="Disponível no modo ANC" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-                <Slider x:Name="AncLevel" Grid.Column="1" Minimum="1" Maximum="3" StepFrequency="1" TickFrequency="1" TickPlacement="Outside" SnapsTo="Ticks" Width="184" VerticalAlignment="Center" AutomationProperties.Name="Força do ANC" ValueChanged="AncLevel_ValueChanged" />
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Força do ANC'}" TextWrapping="Wrap" /><TextBlock x:Name="AncNote" Text="{local:Tr Key='Disponível no modo ANC'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <Slider x:Name="AncLevel" Grid.Column="1" Minimum="1" Maximum="3" StepFrequency="1" TickFrequency="1" TickPlacement="Outside" SnapsTo="Ticks" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Força do ANC'}" ValueChanged="AncLevel_ValueChanged" />
               </Grid>
               <Grid Style="{StaticResource Row}" BorderThickness="0">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Reduzir vento" TextWrapping="Wrap" /><TextBlock x:Name="WindNote" Text="Disponível no modo ANC" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-                <ToggleSwitch x:Name="Wind" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="Reduzir vento" Toggled="Wind_Toggled" />
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Reduzir vento'}" TextWrapping="Wrap" /><TextBlock x:Name="WindNote" Text="{local:Tr Key='Disponível no modo ANC'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ToggleSwitch x:Name="Wind" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Reduzir vento'}" Toggled="Wind_Toggled" />
               </Grid>
               </StackPanel>
             </StackPanel>
-            <StackPanel>
-              <TextBlock Text="Som" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
+            <StackPanel x:Name="SoundSection" Grid.Row="1" Margin="0,36,0,0">
+              <TextBlock Text="{local:Tr Key='Som'}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
               <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Áudio espacial" TextWrapping="Wrap" /></StackPanel>
-                <ComboBox x:Name="Spatial" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="Áudio espacial" SelectionChanged="Spatial_SelectionChanged"><x:String>Dinâmico</x:String><x:String>Estático</x:String><x:String>Desligado</x:String></ComboBox>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Áudio espacial'}" TextWrapping="Wrap" /><TextBlock x:Name="SpatialNote" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ComboBox x:Name="Spatial" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Áudio espacial'}" SelectionChanged="Spatial_SelectionChanged"><ComboBoxItem Content="{local:Tr Key='Dinâmico'}" /><ComboBoxItem Content="{local:Tr Key='Estático'}" /><ComboBoxItem Content="{local:Tr Key='Desligado'}" /></ComboBox>
               </Grid>
               <Grid x:Name="SceneRow" Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Cena do áudio espacial" TextWrapping="Wrap" /><TextBlock x:Name="SceneNote" Text="Disponível com o áudio espacial ligado" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-                <ComboBox x:Name="Scene" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="Cena do áudio espacial" SelectionChanged="Scene_SelectionChanged"><x:String>Música</x:String><x:String>Corrida</x:String></ComboBox>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Cena do áudio espacial'}" TextWrapping="Wrap" /><TextBlock x:Name="SceneNote" Text="{local:Tr Key='Disponível com o áudio espacial ligado'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ComboBox x:Name="Scene" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Cena do áudio espacial'}" SelectionChanged="Scene_SelectionChanged"><ComboBoxItem Content="{local:Tr Key='Música'}" /><ComboBoxItem Content="{local:Tr Key='Corrida'}" /><ComboBoxItem Content="{local:Tr Key='Filme'}" /></ComboBox>
               </Grid>
               <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Modo jogo" TextWrapping="Wrap" /><TextBlock Text="Menos atraso no som" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-                <ToggleSwitch x:Name="Gaming" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="Modo jogo" Toggled="Gaming_Toggled" />
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Modo jogo'}" TextWrapping="Wrap" /><TextBlock Text="{local:Tr Key='Menos atraso no som'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ToggleSwitch x:Name="Gaming" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Modo jogo'}" Toggled="Gaming_Toggled" />
               </Grid>
               <Grid Style="{StaticResource Row}" BorderThickness="0">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Jogos" TextWrapping="Wrap" /><TextBlock x:Name="GamesNote" Text="Ligam o modo jogo sozinhos ao abrir." Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-                <Button Grid.Column="1" Content="Escolher" VerticalAlignment="Center" AutomationProperties.Name="Escolher jogos" Click="Games_Click" />
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Jogos'}" TextWrapping="Wrap" /><TextBlock x:Name="GamesNote" Text="{local:Tr Key='Ligam o modo jogo sozinhos ao abrir.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <Button Grid.Column="1" Content="{local:Tr Key='Escolher'}" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Escolher jogos'}" Click="Games_Click" />
               </Grid>
             </StackPanel>
-          </StackPanel>
-          <StackPanel x:Name="SecondColumn" Grid.Column="1" Spacing="36">
-            <StackPanel>
-              <TextBlock Text="Codec" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
+          <StackPanel x:Name="CodecSection" Grid.Column="1">
+              <TextBlock Text="{local:Tr Key='Codec'}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
               <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Codec do Windows" TextWrapping="Wrap" /><TextBlock x:Name="CodecChoiceNote" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-                <ComboBox x:Name="CodecChoice" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="Codec do Windows" SelectionChanged="CodecChoice_SelectionChanged"><x:String>AAC</x:String><x:String>SBC</x:String></ComboBox>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Codec do Windows'}" TextWrapping="Wrap" /><TextBlock x:Name="CodecChoiceNote" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ComboBox x:Name="CodecChoice" Grid.Column="1" Width="184" VerticalAlignment="Center" AutomationProperties.Name="{local:Tr Key='Codec do Windows'}" ToolTipService.ToolTip="{local:Tr Key='Vale para todos os fones do PC.'}" SelectionChanged="CodecChoice_SelectionChanged"><x:String>AAC</x:String><x:String>SBC</x:String></ComboBox>
               </Grid>
               <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="LDAC" TextWrapping="Wrap" /><TextBlock Text="Só no headset: o driver do Windows não envia LDAC." Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="LDAC" TextWrapping="Wrap" /><TextBlock Text="{local:Tr Key='Só no headset: o driver do Windows não envia LDAC.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
                 <ToggleSwitch x:Name="Ldac" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="LDAC" Toggled="Ldac_Toggled" />
               </Grid>
               <Grid Style="{StaticResource Row}" BorderThickness="0">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center" Padding="0,3">
-                  <TextBlock Text="Codec em uso" TextWrapping="Wrap" />
+                  <TextBlock Text="{local:Tr Key='Codec em uso'}" TextWrapping="Wrap" />
                   <TextBlock x:Name="CodecNote" Style="{StaticResource Hint}" TextWrapping="Wrap" />
                 </StackPanel>
                 <TextBlock x:Name="CodecRate" Grid.Column="1" Style="{ThemeResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
                 <Button x:Name="CodecButton" Grid.Column="2" VerticalAlignment="Center" Click="Codec_Click" />
               </Grid>
             </StackPanel>
-            <StackPanel>
-              <TextBlock Text="Headset" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
+            <StackPanel x:Name="HeadsetSection" Grid.Row="1" Grid.Column="1" Margin="0,36,0,0">
+              <TextBlock Text="{local:Tr Key='Headset'}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" />
               <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Dois aparelhos" TextWrapping="Wrap" /><TextBlock Text="PC e celular juntos. Desliga o LDAC." Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-                <ToggleSwitch x:Name="Multipoint" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="Dois aparelhos" Toggled="Multipoint_Toggled" />
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Dois aparelhos'}" TextWrapping="Wrap" /><TextBlock Text="{local:Tr Key='PC e celular juntos. Desliga o LDAC.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ToggleSwitch x:Name="Multipoint" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Dois aparelhos'}" Toggled="Multipoint_Toggled" />
               </Grid>
               <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Encontrar" TextWrapping="Wrap" /><TextBlock Text="O bipe vai ficando alto. Tire da cabeça antes." Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-                <ToggleButton x:Name="Find" Grid.Column="1" Content="Tocar bipe" VerticalAlignment="Center" Click="Find_Click" />
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Encontrar'}" TextWrapping="Wrap" /><TextBlock Text="{local:Tr Key='Toca um bipe que vai ficando alto.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ToggleButton x:Name="Find" Grid.Column="1" Content="{local:Tr Key='Tocar bipe'}" VerticalAlignment="Center" Click="Find_Click" />
               </Grid>
               <Grid Style="{StaticResource Row}" BorderThickness="0">
                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="Microfone do headset" TextWrapping="Wrap" /><TextBlock x:Name="MicNote" Text="Desligado, o som não cai para qualidade de chamada." Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
-                <ToggleSwitch x:Name="Mic" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="Microfone do headset" Toggled="Mic_Toggled" />
+                <StackPanel VerticalAlignment="Center" Padding="0,3"><TextBlock Text="{local:Tr Key='Microfone do headset'}" TextWrapping="Wrap" /><TextBlock x:Name="MicNote" Text="{local:Tr Key='Desligado, o som não cai para qualidade de chamada.'}" Style="{StaticResource Hint}" TextWrapping="Wrap" /></StackPanel>
+                <ToggleSwitch x:Name="Mic" Grid.Column="1" Style="{StaticResource RowSwitch}" AutomationProperties.Name="{local:Tr Key='Microfone do headset'}" Toggled="Mic_Toggled" />
               </Grid>
             </StackPanel>
-          </StackPanel>
         </Grid>
         <StackPanel MaxWidth="1008" Padding="24,0,24,24" Spacing="8">
-          <Expander Header="Ajustes do app" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"><local:AppPanel /></Expander>
-          <Expander Header="Opções ocultas (experimental)" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Expanding="Hidden_Expanding"><local:HiddenPanel x:Name="HiddenOptions" /></Expander>
+          <Expander Header="{local:Tr Key='Ajustes do app'}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"><local:AppPanel /></Expander>
+          <Expander Header="{local:Tr Key='Opções ocultas (experimental)'}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Expanding="Hidden_Expanding"><local:HiddenPanel x:Name="HiddenOptions" /></Expander>
         </StackPanel>
       </StackPanel>
     </ScrollViewer>

@@ -16,8 +16,8 @@ public sealed class Tray : IDisposable
     public Tray(Action open, Action quit)
     {
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Abrir", null, (_, _) => open());
-        menu.Items.Add("Sair", null, (_, _) => quit());
+        menu.Items.Add(T("Abrir"), null, (_, _) => open());
+        menu.Items.Add(T("Sair"), null, (_, _) => quit());
         _icon = new Forms.NotifyIcon { ContextMenuStrip = menu, Visible = false };
         _icon.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) _window.Toggle(); };
         _icon.MouseDoubleClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) open(); };
@@ -26,6 +26,8 @@ public sealed class Tray : IDisposable
         _icon.Visible = true;
     }
 
+    public void RefreshColors() => _window.RefreshColors();
+
     public void Notify(string title, string text) => _icon.ShowBalloonTip(10_000, title, text, Forms.ToolTipIcon.None);
 
     public void Render()
@@ -33,7 +35,7 @@ public sealed class Tray : IDisposable
         _window.Render();
         var h = App.Headset;
         var battery = h.State == LinkState.Connected ? h.Battery : -1;
-        _icon.Text = battery >= 0 ? $"{h.Name}: {battery}%" : "Haylou S40: desconectado";
+        _icon.Text = battery >= 0 ? $"{h.Name}: {battery}%" : T("Haylou S40: desconectado");
         if (battery == _shown) return;
         _shown = battery;
         var old = _icon.Icon;

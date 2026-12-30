@@ -29,6 +29,8 @@ public sealed partial class TrayWindow : Window
         Root.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Escape) AppWindow.Hide(); };
     }
 
+    public void RefreshColors() => Accent.Refresh(Root);
+
     public void Toggle()
     {
         // O clique no ícone tira o foco e esconde a janela antes de chegar aqui.
@@ -50,7 +52,7 @@ public sealed partial class TrayWindow : Window
     {
         var h = App.Headset;
         var on = h.State == LinkState.Connected;
-        NameText.Text = on ? h.Name : "Headset desconectado";
+        NameText.Text = on ? h.Name : T("Headset desconectado");
         BatteryText.Text = on && h.Battery >= 0 ? h.Battery + "%" : "";
         Bar.IsEnabled = on;
         Bar.Show(on ? h.Get(Status.Noise) : null);

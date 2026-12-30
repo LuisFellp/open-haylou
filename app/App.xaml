@@ -30,6 +30,7 @@
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
           <Color x:Key="CopperColor">#EE9B68</Color>
+          <Color x:Key="CopperClearColor">#00EE9B68</Color>
           <SolidColorBrush x:Key="CopperBrush" Color="#EE9B68" />
           <SolidColorBrush x:Key="OnCopperBrush" Color="#24120A" />
           <AcrylicBrush x:Key="BarBrush" TintColor="#2A2320" TintOpacity="0.35" TintLuminosityOpacity="0.72" FallbackColor="#332B27" />
@@ -37,6 +38,7 @@
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
           <Color x:Key="CopperColor">#A34C1D</Color>
+          <Color x:Key="CopperClearColor">#00A34C1D</Color>
           <SolidColorBrush x:Key="CopperBrush" Color="#A34C1D" />
           <SolidColorBrush x:Key="OnCopperBrush" Color="#FFFFFF" />
           <AcrylicBrush x:Key="BarBrush" TintColor="#FFF8F4" TintOpacity="0.35" TintLuminosityOpacity="0.82" FallbackColor="#F6EEE9" />
@@ -44,6 +46,7 @@
         </ResourceDictionary>
         <ResourceDictionary x:Key="HighContrast">
           <Color x:Key="CopperColor">#FFFFFF</Color>
+          <Color x:Key="CopperClearColor">#00FFFFFF</Color>
           <SolidColorBrush x:Key="CopperBrush" Color="{ThemeResource SystemColorHighlightColor}" />
           <SolidColorBrush x:Key="OnCopperBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
           <SolidColorBrush x:Key="BarBrush" Color="{ThemeResource SystemColorWindowColor}" />

@@ -7,6 +7,9 @@ public sealed class SavedCurve
 {
     public string Name { get; set; } = "";
     public double[] Gains { get; set; } = new double[10];
+
+    // Largura dos filtros. Vem do arquivo importado.
+    public double Q { get; set; } = Eq.DefaultQ;
 }
 
 public sealed class Game
@@ -23,6 +26,10 @@ public sealed class Settings
     static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HaylouS40");
     static readonly string File_ = Path.Combine(Folder, "ajustes.json");
 
+    // Vazio segue o idioma do Windows.
+    public string Language { get; set; } = "";
+    // Vazio é o cobre, "windows" segue o Windows, ou #RRGGBB.
+    public string Accent { get; set; } = "";
     public string LastCurve { get; set; } = "";
     public double[] CustomGains { get; set; } = new double[10];
 

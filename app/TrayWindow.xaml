@@ -1,4 +1,4 @@
-<Window x:Class="S40.TrayWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:S40" Title="Haylou S40, acesso rápido">
+<Window x:Class="S40.TrayWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:S40" Title="{local:Tr Key='Haylou S40, acesso rápido'}">
   <Window.SystemBackdrop><DesktopAcrylicBackdrop /></Window.SystemBackdrop>
   <Grid x:Name="Root" Padding="20,16,20,20" RowSpacing="16">
     <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -6,7 +6,7 @@
       <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
       <StackPanel VerticalAlignment="Center">
         <TextBlock x:Name="NameText" Style="{ThemeResource SubtitleTextBlockStyle}" TextTrimming="CharacterEllipsis" />
-        <HyperlinkButton Content="Abrir ajustes" Padding="0,4" Click="Open_Click" />
+        <HyperlinkButton Content="{local:Tr Key='Abrir ajustes'}" Padding="0,4" Click="Open_Click" />
       </StackPanel>
       <TextBlock x:Name="BatteryText" Grid.Column="1" FontSize="40" FontWeight="SemiLight" FontFamily="Segoe UI Variable Display" VerticalAlignment="Center" />
     </Grid>

@@ -5,13 +5,14 @@ namespace S40;
 public sealed record EqChoice(string Name, byte? Preset = null, string? Curve = null, bool Saved = false)
 {
     public bool IsCustom => Preset is null && Curve is null;
-    public override string ToString() => Name;
+    // O nome em português é o que fica gravado nos ajustes. As curvas salvas pela pessoa não são traduzidas.
+    public override string ToString() => Saved ? Name : T(Name);
 }
 
 public static class Eq
 {
     public static readonly int[] Frequencies = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
-    public const double MaxGain = 6;
+    public const double MaxGain = 6, DefaultQ = 1;
 
     public static readonly EqChoice Custom = new("Personalizado");
 
@@ -40,10 +41,10 @@ public static class Eq
         _ => [1, 1.5, 1, 0, 0.5, 1.5, 1, 0, 0.5, 1],
     };
 
-    public static string CustomCurve(double[] gains)
+    public static string CustomCurve(double[] gains, double q = DefaultQ)
     {
         var line = "0.0,0.0,10," + string.Concat(Frequencies.Select((f, i) =>
-            string.Create(CultureInfo.InvariantCulture, $"1,{gains[i]:0.0},{f},1.0,")));
+            string.Create(CultureInfo.InvariantCulture, $"1,{gains[i]:0.0},{f},{q:0.0#},")));
         return line + "\n" + line;
     }
 
@@ -51,20 +52,24 @@ public static class Eq
     public static double FrequencyAt(double x) => 31.25 * Math.Pow(2, x * 10 - 0.5);
 
     // Resposta em dB da primeira linha da curva, sem o ganho geral.
-    public static double[] Response(string curve, int points)
+    public static double[] Response(string curve, int points) => Response(curve, [.. Enumerable.Range(0, points).Select(i => FrequencyAt(i / (points - 1.0)))]);
+
+    public static double[] Response(string curve, int[] frequencies) => Response(curve, [.. frequencies.Select(f => (double)f)]);
+
+    static double[] Response(string curve, double[] at)
     {
         var v = curve.Split('\n')[0].Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
-        var result = new double[points];
+        var result = new double[at.Length];
         for (var band = 0; band < (int)v[2]; band++)
         {
             var (type, gain, freq, q) = ((int)v[3 + band * 4], v[4 + band * 4], v[5 + band * 4], v[6 + band * 4]);
-            for (var i = 0; i < points; i++) result[i] += Biquad(type, gain, freq, q, FrequencyAt(i / (points - 1.0)));
+            for (var i = 0; i < at.Length; i++) result[i] += Biquad(type, gain, freq, q, at[i]);
         }
         return result;
     }
 
     // Fórmulas de R. Bristow-Johnson, "Audio EQ Cookbook". Tipos na ordem do app original.
-    static double Biquad(int type, double gain, double f0, double q, double f)
+    public static double Biquad(int type, double gain, double f0, double q, double f)
     {
         const double rate = 48000;
         double a = Math.Pow(10, gain / 40), w = 2 * Math.PI * f0 / rate, c = Math.Cos(w), al = Math.Sin(w) / (2 * q), r = 2 * Math.Sqrt(a) * al;
